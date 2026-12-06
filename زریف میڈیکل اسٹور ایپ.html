@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>زریف میڈیکل اسٹور</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #f2f6f4; color: #16241d; padding-bottom: 88px; }
+  header { background: #146c43; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { margin: 0; font-size: 19px; }
+  .btn-gold { background: #f5c542; color: #16241d; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+  .status-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 12px; }
+  .pill { background: rgba(255,255,255,0.16); padding: 4px 10px; border-radius: 999px; }
+  .container { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 12px; }
+  .stat-title { font-size: 13px; color: #4a5d53; }
+  .stat-num { font-size: 24px; font-weight: 800; margin: 4px 0; color: #146c43; }
+  .stat-sub { font-size: 12px; color: #5f7268; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 10px 12px; border: 1px solid #c9d6cf; border-radius: 8px; font-size: 15px; background: #fff; }
+  .btn-green { width: 100%; margin-top: 14px; background: #146c43; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn-soft { background: #e8f1ec; color: #146c43; border: none; padding: 10px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 8px; }
+  .btn-danger { background: #fdecec; color: #b42318; border: none; padding: 10px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 8px; }
+  .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eef2ef; gap: 8px; }
+  .item-row:last-child { border-bottom: none; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #dce5e0; display: grid; grid-template-columns: repeat(4, 1fr); z-index: 10; }
+  .nav-btn { background: none; border: none; padding: 10px 4px; font-size: 12px; font-weight: 700; color: #51655b; cursor: pointer; }
+  .nav-btn.active { color: #146c43; border-top: 3px solid #146c43; }
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 30; align-items: center; justify-content: center; padding: 14px; }
+  .modal-bg.open { display: flex; }
+  .modal-box { background: #fff; width: 100%; max-width: 460px; border-radius: 14px; padding: 16px; max-height: 88vh; overflow-y: auto; }
+  .hidden { display: none; }
+  .msg { font-size: 12px; margin-top: 6px; color: #146c43; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <h1>زریف میڈیکل اسٹور</h1>
+    <button class="btn-gold" onclick="openModal()">ہم آہنگی کی ترتیب</button>
+  </div>
+  <div class="status-bar">
+    <span class="pill" id="netStatus">حالت جانچی جا رہی ہے...</span>
+    <span class="pill" id="syncStatus">خودکار ہم آہنگی تیار</span>
+    <span class="pill" id="lastSave">محفوظ وقت: ابھی نہیں</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="grid-2">
+    <div class="card">
+      <div class="stat-title">کل اسٹاک</div>
+      <div class="stat-num" id="totalStock">0</div>
+      <div class="stat-sub" id="medCount">0 دوائیاں موجود ہیں</div>
+    </div>
+    <div class="card">
+      <div class="stat-title">کل قیمت</div>
+      <div class="stat-num" id="totalValue">0</div>
+      <div class="stat-sub">زریف میڈیکل اسٹور</div>
+    </div>
+    <div class="card">
+      <div class="stat-title">ختم ہونے والی دوائیاں</div>
+      <div class="stat-num" id="expiryAlert">0</div>
+      <div class="stat-sub">90 دن کے اندر ختم ہونے والی</div>
+    </div>
+    <div class="card">
+      <div class="stat-title">آج کی فروخت</div>
+      <div class="stat-num" id="todayOut">0</div>
+      <div class="stat-sub" id="todayAmount">0</div>
+    </div>
+  </div>
+
+  <section id="tab-in" class="card">
+    <h2 style="margin:0 0 6px;font-size:17px;">نیا اسٹاک داخل کریں</h2>
+    <label>دوائی کا نام</label>
+    <input type="text" id="medName" placeholder="مثال: پیناڈول 500 ایم جی">
+    <label>تعداد</label>
+    <input type="number" id="medQty" placeholder="تعداد لکھیں" min="1">
+    <label>فی عدد قیمت</label>
+    <input type="number" id="medPrice" placeholder="قیمت لکھیں" min="0">
+    <label>ختم ہونے کی تاریخ</label>
+    <input type="date" id="medExpiry">
+    <button class="btn-green" onclick="addStock()">اسٹاک محفوظ کریں</button>
+    <div class="msg" id="inMsg"></div>
+  </section>
+
+  <section id="tab-out" class="card hidden">
+    <h2 style="margin:0 0 6px;font-size:17px;">دوائی نکالیں / فروخت</h2>
+    <label>دوائی منتخب کریں</label>
+    <select id="outSelect"></select>
+    <label>نکالنے کی تعداد</label>
+    <input type="number" id="outQty" placeholder="تعداد لکھیں" min="1">
+    <button class="btn-green" onclick="sellStock()">فروخت درج کریں</button>
+    <div class="msg" id="outMsg"></div>
+  </section>
+
+  <section id="tab-list" class="card hidden">
+    <h2 style="margin:0 0 8px;font-size:17px;">موجودہ فہرست</h2>
+    <div id="stockList"></div>
+  </section>
+
+  <section id="tab-sales" class="card hidden">
+    <h2 style="margin:0 0 8px;font-size:17px;">آج کی فروخت کا ریکارڈ</h2>
+    <div id="salesList"></div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-in" onclick="switchTab('in')">اسٹاک آمد</button>
+  <button class="nav-btn" id="nav-out" onclick="switchTab('out')">فروخت</button>
+  <button class="nav-btn" id="nav-list" onclick="switchTab('list')">فہرست</button>
+  <button class="nav-btn" id="nav-sales" onclick="switchTab('sales')">روزانہ حساب</button>
+</nav>
+
+<div class="modal-bg" id="syncModal">
+  <div class="modal-box">
+    <h2 style="margin:0 0 8px;font-size:18px;">ہم آہنگی اور بیک اپ</h2>
+    <label>اسٹور کی شناخت</label>
+    <input type="text" id="storeKeyInput" value="zareef-medical-store">
+    <label>مشترکہ انٹرنیٹ لنک</label>
+    <input type="url" id="endpointInput" placeholder="مشترکہ لنک یہاں پیسٹ کریں">
+    <button class="btn-green" onclick="saveSyncConfig()">ترتیب محفوظ کریں اور ابھی ملائیں</button>
+    <button class="btn-soft" onclick="pullFromCloud()">مشترکہ جگہ سے تازہ معلومات لائیں</button>
+    <button class="btn-soft" onclick="exportBackupFile()">معلومات کی فائل ڈاؤن لوڈ کریں</button>
+    <button class="btn-soft" onclick="triggerImportFile()">محفوظ شدہ فائل سے معلومات بحال کریں</button>
+    <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" onchange="importBackupFile(event)">
+    <button class="btn-danger" onclick="clearAllData()">تمام مقامی معلومات صاف کریں</button>
+    <button class="btn-soft" onclick="closeModal()">بند کریں</button>
+    <div class="msg" id="syncMsg"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'zareef_store_data_v1';
+const CONFIG_KEY = 'zareef_store_sync_v1';
+
+let state = {
+  items: [],
+  sales: [],
+  updatedAt: 0
+};
+
+let config = {
+  storeKey: 'zareef-medical-store',
+  endpoint: ''
+};
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = {
+        items: Array.isArray(parsed.items) ? parsed.items : [],
+        sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+        updatedAt: Number(parsed.updatedAt || 0)
+      };
+    }
+  } catch (e) {}
+  try {
+    const cfg = localStorage.getItem(CONFIG_KEY);
+    if (cfg) {
+      const pCfg = JSON.parse(cfg);
+      config = {
+        storeKey: pCfg.storeKey || 'zareef-medical-store',
+        endpoint: pCfg.endpoint || ''
+      };
+    }
+  } catch (e) {}
+}
+
+function saveLocal(markTime = true) {
+  if (markTime) {
+    state.updatedAt = Date.now();
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const now = new Date();
+  const timeText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  document.getElementById('lastSave').textContent = 'محفوظ وقت: ' + timeText;
+  renderAll();
+}
+
+function updateNetStatus() {
+  const online = navigator.onLine;
+  document.getElementById('netStatus').textContent = online ? 'انٹرنیٹ موجود ہے' : 'انٹرنیٹ بند ہے';
+  if (online && config.endpoint) {
+    pullFromCloud();
+  }
+}
+
+function addStock() {
+  const name = document.getElementById('medName').value.trim();
+  const qty = parseInt(document.getElementById('medQty').value, 10);
+  const price = parseFloat(document.getElementById('medPrice').value) || 0;
+  const expiry = document.getElementById('medExpiry').value;
+  if (!name || !qty || qty < 1) {
+    document.getElementById('inMsg').textContent = 'براہ کرم دوائی کا نام اور درست تعداد لکھیں۔';
+    return;
+  }
+  const existing = state.items.find(i => i.name.toLowerCase() === name.toLowerCase() && i.expiry === expiry);
+  if (existing) {
+    existing.qty += qty;
+    existing.price = price || existing.price;
+  } else {
+    state.items.push({
+      id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name,
+      qty,
+      price,
+      expiry
+    });
+  }
+  document.getElementById('medName').value = '';
+  document.getElementById('medQty').value = '';
+  document.getElementById('medPrice').value = '';
+  document.getElementById('medExpiry').value = '';
+  document.getElementById('inMsg').textContent = 'معلومات محفوظ ہو گئیں۔';
+  saveLocal(true);
+  pushToCloud();
+}
+
+function sellStock() {
+  const id = document.getElementById('outSelect').value;
+  const qty = parseInt(document.getElementById('outQty').value, 10);
+  const item = state.items.find(i => i.id === id);
+  if (!item || !qty || qty < 1 || qty > item.qty) {
+    document.getElementById('outMsg').textContent = 'درست تعداد منتخب کریں جو موجودہ اسٹاک سے زیادہ نہ ہو۔';
+    return;
+  }
+  item.qty -= qty;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  state.sales.unshift({
+    id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: item.name,
+    qty,
+    amount: qty * (item.price || 0),
+    date: todayStr
+  });
+  state.items = state.items.filter(i => i.qty > 0);
+  document.getElementById('outQty').value = '';
+  document.getElementById('outMsg').textContent = 'فروخت درج ہو گئی۔';
+  saveLocal(true);
+  pushToCloud();
+}
+
+function renderAll() {
+  let totalQty = 0;
+  let totalVal = 0;
+  let expiringCount = 0;
+  const now = new Date();
+  const limitDate = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+
+  state.items.forEach(item => {
+    totalQty += Number(item.qty || 0);
+    totalVal += Number(item.qty || 0) * Number(item.price || 0);
+    if (item.expiry) {
+      const exp = new Date(item.expiry);
+      if (!isNaN(exp.getTime()) && exp <= limitDate) {
+        expiringCount += 1;
+      }
+    }
+  });
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todaySales = state.sales.filter(s => s.date === todayStr);
+  const todayQty = todaySales.reduce((acc, s) => acc + Number(s.qty || 0), 0);
+  const todayAmt = todaySales.reduce((acc, s) => acc + Number(s.amount || 0), 0);
+
+  document.getElementById('totalStock').textContent = totalQty;
+  document.getElementById('medCount').textContent = state.items.length + ' دوائیاں موجود ہیں';
+  document.getElementById('totalValue').textContent = totalVal.toLocaleString();
+  document.getElementById('expiryAlert').textContent = expiringCount;
+  document.getElementById('todayOut').textContent = todayQty;
+  document.getElementById('todayAmount').textContent = todayAmt.toLocaleString();
+
+  const select = document.getElementById('outSelect');
+  select.innerHTML = '';
+  state.items.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.id;
+    opt.textContent = item.name + ' (موجود: ' + item.qty + ')';
+    select.appendChild(opt);
+  });
+
+  const listEl = document.getElementById('stockList');
+  if (state.items.length === 0) {
+    listEl.innerHTML = '<div class="stat-sub">ابھی کوئی دوائی درج نہیں ہے۔</div>';
+  } else {
+    listEl.innerHTML = state.items.map(item =>
+      '<div class="item-row"><div><strong>' + escapeHtml(item.name) + '</strong><div class="stat-sub">ختم تاریخ: ' + (item.expiry || 'نہیں') + '</div></div><div><strong>' + item.qty + '</strong><div class="stat-sub">قیمت: ' + (item.price || 0) + '</div></div></div>'
+    ).join('');
+  }
+
+  const salesEl = document.getElementById('salesList');
+  if (todaySales.length === 0) {
+    salesEl.innerHTML = '<div class="stat-sub">آج کوئی فروخت درج نہیں ہوئی۔</div>';
+  } else {
+    salesEl.innerHTML = todaySales.map(s =>
+      '<div class="item-row"><div><strong>' + escapeHtml(s.name) + '</strong><div class="stat-sub">تعداد: ' + s.qty + '</div></div><div><strong>' + Number(s.amount || 0).toLocaleString() + '</strong></div></div>'
+    ).join('');
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function switchTab(tab) {
+  ['in', 'out', 'list', 'sales'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+function openModal() {
+  document.getElementById('storeKeyInput').value = config.storeKey;
+  document.getElementById('endpointInput').value = config.endpoint;
+  document.getElementById('syncMsg').textContent = '';
+  document.getElementById('syncModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('syncModal').classList.remove('open');
+}
+
+function saveSyncConfig() {
+  config.storeKey = document.getElementById('storeKeyInput').value.trim() || 'zareef-medical-store';
+  config.endpoint = document.getElementById('endpointInput').value.trim();
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+  document.getElementById('syncMsg').textContent = 'ترتیب محفوظ ہو گئی۔';
+  if (config.endpoint) {
+    pushToCloud().then(() => pullFromCloud());
+  }
+}
+
+async function pushToCloud() {
+  if (!config.endpoint || !navigator.onLine) return;
+  try {
+    document.getElementById('syncStatus').textContent = 'معلومات بھیجی جا رہی ہیں...';
+    await fetch(config.endpoint, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: config.storeKey, data: state })
+    });
+    document.getElementById('syncStatus').textContent = 'معلومات ہم آہنگ ہو گئیں';
+  } catch (e) {
+    document.getElementById('syncStatus').textContent = 'ہم آہنگی بعد میں ہوگی';
+  }
+}
+
+async function pullFromCloud() {
+  if (!config.endpoint || !navigator.onLine) return;
+  try {
+    document.getElementById('syncStatus').textContent = 'تازہ معلومات لائی جا رہی ہیں...';
+    const sep = config.endpoint.indexOf('?') === -1 ? '?' : '&';
+    const url = config.endpoint + sep + 'key=' + encodeURIComponent(config.storeKey) + '&t=' + Date.now();
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && (Array.isArray(data.items) || Array.isArray(data.sales))) {
+      const remoteTime = Number(data.updatedAt || 0);
+      if (remoteTime >= state.updatedAt) {
+        state = {
+          items: Array.isArray(data.items) ? data.items : [],
+          sales: Array.isArray(data.sales) ? data.sales : [],
+          updatedAt: remoteTime
+        };
+        saveLocal(false);
+      }
+    }
+    document.getElementById('syncStatus').textContent = 'معلومات ہم آہنگ ہو گئیں';
+  } catch (e) {
+    document.getElementById('syncStatus').textContent = 'مقامی معلومات موجود ہیں';
+  }
+}
+
+function exportBackupFile() {
+  const payload = JSON.stringify({
+    store: config.storeKey,
+    exportedAt: new Date().toISOString(),
+    data: state
+  }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const datePart = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = 'zareef-medical-backup-' + datePart + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  document.getElementById('syncMsg').textContent = 'معلومات کی فائل ڈاؤن لوڈ ہو گئی۔';
+}
+
+function triggerImportFile() {
+  document.getElementById('importFileInput').click();
+}
+
+function importBackupFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(String(e.target.result || '{}'));
+      const incoming = parsed && parsed.data ? parsed.data : parsed;
+      if (!incoming || (!Array.isArray(incoming.items) && !Array.isArray(incoming.sales))) {
+        document.getElementById('syncMsg').textContent = 'یہ فائل درست نہیں ہے۔';
+        return;
+      }
+      state = {
+        items: Array.isArray(incoming.items) ? incoming.items : [],
+        sales: Array.isArray(incoming.sales) ? incoming.sales : [],
+        updatedAt: Number(incoming.updatedAt || Date.now())
+      };
+      saveLocal(false);
+      pushToCloud();
+      document.getElementById('syncMsg').textContent = 'فائل سے معلومات بحال ہو گئیں۔';
+    } catch (err) {
+      document.getElementById('syncMsg').textContent = 'فائل پڑھنے میں دشواری آئی۔';
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData() {
+  state = { items: [], sales: [], updatedAt: Date.now() };
+  saveLocal(false);
+  pushToCloud();
+  document.getElementById('syncMsg').textContent = 'مقامی معلومات صاف کر دی گئیں۔';
+}
+
+window.addEventListener('online', updateNetStatus);
+window.addEventListener('offline', updateNetStatus);
+
+loadLocal();
+renderAll();
+updateNetStatus();
+setInterval(() => {
+  if (navigator.onLine && config.endpoint) {
+    pullFromCloud();
+  }
+}, 15000);
+</script>
+</body>
+</html>
