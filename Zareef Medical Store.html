@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zareef Medical Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24">
+  <!-- Top App Header -->
+  <header class="bg-emerald-800 text-white sticky top-0 z-20 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">Zareef Medical Store</h1>
+          <p class="text-xs text-emerald-100">Pharmacy Inventory &amp; Daily Sales</p>
+        </div>
+        <button
+          type="button"
+          onclick="openSyncModal()"
+          class="bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          Sync &amp; Export
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mt-2.5 text-xs">
+        <span id="netStatus" class="bg-white/15 px-2.5 py-1 rounded-full font-medium">Checking connection...</span>
+        <span id="syncStatus" class="bg-white/15 px-2.5 py-1 rounded-full font-medium">3-Device Sync Ready</span>
+        <span id="lastSave" class="bg-white/15 px-2.5 py-1 rounded-full font-medium">Last Saved: Not yet</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Summary Dashboard Cards -->
+    <section aria-label="Summary Dashboard" class="grid grid-cols-2 gap-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500">Total Stock</div>
+        <div id="totalStock" class="text-2xl font-extrabold text-emerald-800 mt-1">0</div>
+        <div id="medCount" class="text-xs text-slate-500 mt-0.5">0 medicines in stock</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500">Total Value</div>
+        <div id="totalValue" class="text-2xl font-extrabold text-emerald-800 mt-1">0</div>
+        <div class="text-xs text-slate-500 mt-0.5">Inventory valuation</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500">Expiring Soon</div>
+        <div id="expiryAlert" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        <div class="text-xs text-slate-500 mt-0.5">Within 90 days</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500">Today's Sales</div>
+        <div id="todayOut" class="text-2xl font-extrabold text-emerald-800 mt-1">0</div>
+        <div id="todayAmount" class="text-xs text-slate-500 mt-0.5">Amount: 0</div>
+      </div>
+    </section>
+
+    <!-- Tab 1: Stock In -->
+    <section id="tab-in" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Stock In (Add Medicine)</h2>
+
+      <div class="space-y-3">
+        <div>
+          <label for="medBarcode" class="block text-xs font-semibold text-slate-700 mb-1">Barcode</label>
+          <div class="flex gap-2">
+            <input
+              id="medBarcode"
+              type="text"
+              placeholder="Scan or enter barcode"
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button
+              type="button"
+              onclick="startScanner('medBarcode', 'inMsg', false)"
+              class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-emerald-200 transition cursor-pointer"
+            >
+              Scan
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="medName" class="block text-xs font-semibold text-slate-700 mb-1">Medicine Name</label>
+          <input
+            id="medName"
+            type="text"
+            placeholder="e.g. Panadol 500mg"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="medQty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity</label>
+            <input
+              id="medQty"
+              type="number"
+              min="1"
+              placeholder="Enter quantity"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+
+          <div>
+            <label for="medPrice" class="block text-xs font-semibold text-slate-700 mb-1">Unit Price</label>
+            <input
+              id="medPrice"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="Enter unit price"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="medExpiry" class="block text-xs font-semibold text-slate-700 mb-1">Expiry Date</label>
+          <input
+            id="medExpiry"
+            type="date"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <button
+          type="button"
+          onclick="addStock()"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          Save Stock
+        </button>
+
+        <div id="inMsg" class="text-xs font-medium text-emerald-700 min-h-[1rem]"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Stock Out / Dispense -->
+    <section id="tab-out" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Stock Out / Dispense</h2>
+
+      <div class="space-y-3">
+        <div>
+          <label for="outBarcode" class="block text-xs font-semibold text-slate-700 mb-1">Scan Barcode to Select</label>
+          <div class="flex gap-2">
+            <input
+              id="outBarcode"
+              type="text"
+              placeholder="Scan or type barcode"
+              oninput="findByBarcode(this.value)"
+              class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            />
+            <button
+              type="button"
+              onclick="startScanner('outBarcode', 'outMsg', true)"
+              class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-emerald-200 transition cursor-pointer"
+            >
+              Scan
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="outSelect" class="block text-xs font-semibold text-slate-700 mb-1">Select Medicine</label>
+          <select
+            id="outSelect"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          ></select>
+        </div>
+
+        <div>
+          <label for="outQty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity to Dispense</label>
+          <input
+            id="outQty"
+            type="number"
+            min="1"
+            placeholder="Enter quantity"
+            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+        </div>
+
+        <button
+          type="button"
+          onclick="sellStock()"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition cursor-pointer"
+        >
+          Record Sale
+        </button>
+
+        <div id="outMsg" class="text-xs font-medium text-emerald-700 min-h-[1rem]"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Inventory -->
+    <section id="tab-list" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Current Inventory</h2>
+      <div class="mb-3">
+        <label for="searchInput" class="sr-only">Search medicines</label>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search by name or barcode..."
+          oninput="renderAll()"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+      </div>
+      <div id="stockList" class="divide-y divide-slate-100"></div>
+    </section>
+
+    <!-- Tab 4: Daily Log -->
+    <section id="tab-sales" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Today's Sales Log</h2>
+      <div id="salesList" class="divide-y divide-slate-100"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-20">
+    <div class="max-w-3xl mx-auto grid grid-cols-4">
+      <button
+        type="button"
+        id="nav-in"
+        onclick="switchTab('in')"
+        class="py-3 text-xs font-bold text-emerald-800 border-t-2 border-emerald-700 transition cursor-pointer"
+      >
+        Stock In
+      </button>
+      <button
+        type="button"
+        id="nav-out"
+        onclick="switchTab('out')"
+        class="py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-t-2 border-transparent transition cursor-pointer"
+      >
+        Stock Out
+      </button>
+      <button
+        type="button"
+        id="nav-list"
+        onclick="switchTab('list')"
+        class="py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-t-2 border-transparent transition cursor-pointer"
+      >
+        Inventory
+      </button>
+      <button
+        type="button"
+        id="nav-sales"
+        onclick="switchTab('sales')"
+        class="py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-t-2 border-transparent transition cursor-pointer"
+      >
+        Daily Log
+      </button>
+    </div>
+  </nav>
+
+  <!-- Sync & Export Modal -->
+  <div id="syncModal" class="hidden fixed inset-0 bg-slate-950/60 z-30 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-xl max-h-[90vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">Sync &amp; Export</h2>
+        <button
+          type="button"
+          onclick="closeSyncModal()"
+          class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+
+      <div>
+        <label for="storeKeyInput" class="block text-xs font-semibold text-slate-700 mb-1">Shared Store Key</label>
+        <input
+          id="storeKeyInput"
+          type="text"
+          value="zareef-medical-store"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+      </div>
+
+      <div>
+        <label for="endpointInput" class="block text-xs font-semibold text-slate-700 mb-1">Auto-Sync Endpoint URL</label>
+        <input
+          id="endpointInput"
+          type="url"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+        <button
+          type="button"
+          onclick="saveSyncConfig()"
+          class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition cursor-pointer"
+        >
+          Save &amp; Sync Now
+        </button>
+        <button
+          type="button"
+          onclick="pullFromCloud()"
+          class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl border border-emerald-200 transition cursor-pointer"
+        >
+          Pull Latest Data
+        </button>
+      </div>
+
+      <div class="border-t border-slate-200 pt-3 space-y-2">
+        <div class="text-xs font-bold text-slate-700">Backup, Export &amp; Restore</div>
+
+        <button
+          type="button"
+          onclick="exportJson()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl text-left transition cursor-pointer"
+        >
+          Export Full Backup (.json)
+        </button>
+
+        <button
+          type="button"
+          onclick="exportCsv()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl text-left transition cursor-pointer"
+        >
+          Export Inventory Sheet (.csv)
+        </button>
+
+        <button
+          type="button"
+          onclick="showExportDataText()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl text-left transition cursor-pointer"
+        >
+          Show / Copy Export Data Text
+        </button>
+
+        <div id="exportTextWrap" class="hidden space-y-2 pt-1">
+          <textarea
+            id="exportDataText"
+            rows="5"
+            readonly
+            class="w-full rounded-xl border border-slate-300 p-2.5 text-xs font-mono bg-slate-50 focus:outline-none"
+          ></textarea>
+          <button
+            type="button"
+            onclick="copyExportDataText()"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs py-2 px-3 rounded-xl transition cursor-pointer"
+          >
+            Copy Export Data Text
+          </button>
+        </div>
+
+        <div class="pt-1">
+          <label for="importFileInput" class="block text-xs font-semibold text-slate-700 mb-1">Import Backup File (.json)</label>
+          <input
+            id="importFileInput"
+            type="file"
+            accept=".json,application/json"
+            onchange="importJson(event)"
+            class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-800 hover:file:bg-emerald-100 cursor-pointer"
+          />
+        </div>
+
+        <button
+          type="button"
+          onclick="clearAllLocalData()"
+          class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl border border-rose-200 transition cursor-pointer"
+        >
+          Clear All Local Data
+        </button>
+      </div>
+
+      <div id="syncMsg" class="text-xs font-semibold text-emerald-700 min-h-[1rem]"></div>
+    </div>
+  </div>
+
+  <!-- Barcode Scanner Modal -->
+  <div id="scannerModal" class="hidden fixed inset-0 bg-slate-950/60 z-30 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Barcode Scanner</h2>
+        <button
+          type="button"
+          onclick="stopScanner()"
+          class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg bg-slate-100 cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+
+      <p id="scannerInfo" class="text-xs text-slate-600">Point camera at barcode or enter code manually below.</p>
+
+      <video id="scannerVideo" autoplay playsinline muted class="w-full max-h-60 rounded-xl bg-slate-950 object-cover"></video>
+
+      <div>
+        <label for="manualScanInput" class="block text-xs font-semibold text-slate-700 mb-1">Manual / Scanned Barcode</label>
+        <input
+          id="manualScanInput"
+          type="text"
+          placeholder="Enter barcode manually"
+          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+      </div>
+
+      <button
+        type="button"
+        onclick="applyManualBarcode()"
+        class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-2.5 rounded-xl transition cursor-pointer"
+      >
+        Use Barcode
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Storage keys for offline state and multi-device sync settings
+    const STORAGE_KEY = 'zareef_store_data_v1';
+    const CONFIG_KEY = 'zareef_store_sync_v1';
+
+    let state = {
+      items: [],
+      sales: [],
+      updatedAt: 0
+    };
+
+    let config = {
+      storeKey: 'zareef-medical-store',
+      endpoint: ''
+    };
+
+    // Scanner state
+    let scanTargetInputId = null;
+    let scanTargetMsgId = null;
+    let scanAutoSelect = false;
+    let scanStream = null;
+    let scanInterval = null;
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            items: Array.isArray(parsed.items) ? parsed.items : [],
+            sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+            updatedAt: Number(parsed.updatedAt || 0)
+          };
+          if (state.updatedAt > 0) {
+            document.getElementById('lastSave').textContent =
+              'Last Saved: ' + new Date(state.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load local inventory:', err);
+      }
+
+      try {
+        const rawCfg = localStorage.getItem(CONFIG_KEY);
+        if (rawCfg) {
+          const parsedCfg = JSON.parse(rawCfg);
+          config = {
+            storeKey: (parsedCfg.storeKey || 'zareef-medical-store').trim() || 'zareef-medical-store',
+            endpoint: (parsedCfg.endpoint || '').trim()
+          };
+        }
+      } catch (err) {
+        console.error('Failed to load sync settings:', err);
+      }
+    }
+
+    function saveLocal(markUpdated = true) {
+      try {
+        if (markUpdated) {
+          state.updatedAt = Date.now();
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const ts = state.updatedAt ? new Date(state.updatedAt) : new Date();
+        document.getElementById('lastSave').textContent =
+          'Last Saved: ' + ts.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (err) {
+        console.error('Failed to save local inventory:', err);
+      }
+      renderAll();
+    }
+
+    function updateNetStatus() {
+      const isOnline = navigator.onLine;
+      document.getElementById('netStatus').textContent = isOnline ? 'Online' : 'Offline Mode';
+      if (isOnline && config.endpoint) {
+        pullFromCloud();
+      }
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['in', 'out', 'list', 'sales'];
+      tabs.forEach((t) => {
+        const section = document.getElementById('tab-' + t);
+        const navBtn = document.getElementById('nav-' + t);
+        if (section) section.classList.toggle('hidden', t !== tabName);
+        if (navBtn) {
+          if (t === tabName) {
+            navBtn.className = 'py-3 text-xs font-bold text-emerald-800 border-t-2 border-emerald-700 transition cursor-pointer';
+          } else {
+            navBtn.className = 'py-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-t-2 border-transparent transition cursor-pointer';
+          }
+        }
+      });
+    }
+
+    function addStock() {
+      const barcode = document.getElementById('medBarcode').value.trim();
+      const name = document.getElementById('medName').value.trim();
+      const qty = parseInt(document.getElementById('medQty').value, 10);
+      const price = parseFloat(document.getElementById('medPrice').value);
+      const unitPrice = Number.isFinite(price) && price >= 0 ? price : 0;
+      const expiry = document.getElementById('medExpiry').value;
+
+      if (!name || !Number.isFinite(qty) || qty < 1) {
+        document.getElementById('inMsg').textContent = 'Please enter a valid medicine name and quantity.';
+        return;
+      }
+
+      const existing = state.items.find((item) =>
+        (barcode && item.barcode && item.barcode === barcode) ||
+        (item.name.toLowerCase() === name.toLowerCase() && (item.expiry || '') === (expiry || ''))
+      );
+
+      if (existing) {
+        existing.qty = Number(existing.qty || 0) + qty;
+        if (barcode) existing.barcode = barcode;
+        if (unitPrice > 0) existing.price = unitPrice;
+        if (expiry) existing.expiry = expiry;
+      } else {
+        state.items.push({
+          id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          barcode,
+          name,
+          qty,
+          price: unitPrice,
+          expiry
+        });
+      }
+
+      document.getElementById('medBarcode').value = '';
+      document.getElementById('medName').value = '';
+      document.getElementById('medQty').value = '';
+      document.getElementById('medPrice').value = '';
+      document.getElementById('medExpiry').value = '';
+      document.getElementById('inMsg').textContent = 'Stock saved.';
+
+      saveLocal(true);
+      pushToCloud();
+    }
+
+    function findByBarcode(code) {
+      const cleaned = String(code || '').trim();
+      if (!cleaned) return;
+      const match = state.items.find((item) => String(item.barcode || '').trim() === cleaned);
+      if (match) {
+        document.getElementById('outSelect').value = match.id;
+        document.getElementById('outMsg').textContent = 'Selected: ' + match.name + ' (' + match.qty + ' available)';
+      }
+    }
+
+    function sellStock() {
+      const selectedId = document.getElementById('outSelect').value;
+      const qty = parseInt(document.getElementById('outQty').value, 10);
+      const item = state.items.find((i) => i.id === selectedId);
+
+      if (!item || !Number.isFinite(qty) || qty < 1 || qty > Number(item.qty || 0)) {
+        document.getElementById('outMsg').textContent = 'Please select a medicine and enter a valid quantity within stock.';
+        return;
+      }
+
+      item.qty = Number(item.qty || 0) - qty;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const amount = qty * Number(item.price || 0);
+
+      state.sales.unshift({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        barcode: item.barcode || '',
+        name: item.name,
+        qty,
+        amount,
+        date: todayIso
+      });
+
+      state.items = state.items.filter((i) => Number(i.qty || 0) > 0);
+      document.getElementById('outQty').value = '';
+      document.getElementById('outBarcode').value = '';
+      document.getElementById('outMsg').textContent = 'Sale recorded.';
+
+      saveLocal(true);
+      pushToCloud();
+    }
+
+    function renderAll() {
+      let totalStock = 0;
+      let totalValue = 0;
+      let expiringSoon = 0;
+
+      const now = new Date();
+      const ninetyDaysLater = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+
+      state.items.forEach((item) => {
+        const qty = Number(item.qty || 0);
+        const price = Number(item.price || 0);
+        totalStock += qty;
+        totalValue += qty * price;
+
+        if (item.expiry) {
+          const expDate = new Date(item.expiry + 'T23:59:59');
+          if (!Number.isNaN(expDate.getTime()) && expDate <= ninetyDaysLater) {
+            expiringSoon += 1;
+          }
+        }
+      });
+
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const todaySales = state.sales.filter((s) => s.date === todayIso);
+      const todayQty = todaySales.reduce((sum, s) => sum + Number(s.qty || 0), 0);
+      const todayAmount = todaySales.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+
+      document.getElementById('totalStock').textContent = totalStock.toLocaleString();
+      document.getElementById('medCount').textContent = state.items.length + ' medicines in stock';
+      document.getElementById('totalValue').textContent = totalValue.toLocaleString();
+      document.getElementById('expiryAlert').textContent = expiringSoon.toLocaleString();
+      document.getElementById('todayOut').textContent = todayQty.toLocaleString();
+      document.getElementById('todayAmount').textContent = 'Amount: ' + todayAmount.toLocaleString();
+
+      // Update Stock Out dropdown while preserving selection if possible
+      const selectEl = document.getElementById('outSelect');
+      const previousId = selectEl.value;
+      selectEl.innerHTML = '';
+
+      if (state.items.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No medicines available';
+        selectEl.appendChild(opt);
+      } else {
+        state.items.forEach((item) => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent =
+            item.name +
+            (item.barcode ? ' [' + item.barcode + ']' : '') +
+            ' — Qty: ' +
+            item.qty;
+          selectEl.appendChild(opt);
+        });
+        if (previousId && state.items.some((i) => i.id === previousId)) {
+          selectEl.value = previousId;
+        }
+      }
+
+      // Render Inventory list with search filter
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filteredItems = query
+        ? state.items.filter(
+            (i) =>
+              String(i.name || '').toLowerCase().includes(query) ||
+              String(i.barcode || '').toLowerCase().includes(query)
+          )
+        : state.items;
+
+      const listEl = document.getElementById('stockList');
+      if (filteredItems.length === 0) {
+        listEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-500">No matching medicines found.</div>';
+      } else {
+        listEl.innerHTML = filteredItems
+          .map(
+            (item) =>
+              '<div class="py-3 flex items-center justify-between gap-3">' +
+              '<div class="min-w-0">' +
+              '<div class="font-semibold text-sm text-slate-900 truncate">' +
+              escapeHtml(item.name) +
+              '</div>' +
+              '<div class="text-xs text-slate-500 mt-0.5">' +
+              'Barcode: ' +
+              escapeHtml(item.barcode || 'N/A') +
+              ' &bull; Expiry: ' +
+              escapeHtml(item.expiry || 'N/A') +
+              '</div>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+              '<div class="font-bold text-sm text-emerald-800">Qty: ' +
+              Number(item.qty || 0).toLocaleString() +
+              '</div>' +
+              '<div class="text-xs text-slate-500 mt-0.5">Price: ' +
+              Number(item.price || 0).toLocaleString() +
+              '</div>' +
+              '</div>' +
+              '</div>'
+          )
+          .join('');
+      }
+
+      // Render Today's Sales Log
+      const salesEl = document.getElementById('salesList');
+      if (todaySales.length === 0) {
+        salesEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-500">No sales recorded today.</div>';
+      } else {
+        salesEl.innerHTML = todaySales
+          .map(
+            (sale) =>
+              '<div class="py-3 flex items-center justify-between gap-3">' +
+              '<div class="min-w-0">' +
+              '<div class="font-semibold text-sm text-slate-900 truncate">' +
+              escapeHtml(sale.name) +
+              '</div>' +
+              '<div class="text-xs text-slate-500 mt-0.5">Quantity Sold: ' +
+              Number(sale.qty || 0).toLocaleString() +
+              '</div>' +
+              '</div>' +
+              '<div class="font-bold text-sm text-emerald-800 shrink-0">' +
+              Number(sale.amount || 0).toLocaleString() +
+              '</div>' +
+              '</div>'
+          )
+          .join('');
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => {
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        };
+        return map[ch] || ch;
+      });
+    }
+
+    // Sync & Export Modal controls
+    function openSyncModal() {
+      document.getElementById('storeKeyInput').value = config.storeKey;
+      document.getElementById('endpointInput').value = config.endpoint;
+      document.getElementById('exportTextWrap').classList.add('hidden');
+      document.getElementById('syncMsg').textContent = '';
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('syncModal').classList.add('hidden');
+    }
+
+    function saveSyncConfig() {
+      const nextKey = document.getElementById('storeKeyInput').value.trim() || 'zareef-medical-store';
+      const nextEndpoint = document.getElementById('endpointInput').value.trim();
+
+      config = {
+        storeKey: nextKey,
+        endpoint: nextEndpoint
+      };
+
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      } catch (err) {
+        console.error('Failed to persist sync config:', err);
+      }
+
+      document.getElementById('syncMsg').textContent = 'Sync settings saved.';
+      if (config.endpoint) {
+        pushToCloud().then(() => pullFromCloud());
+      }
+    }
+
+    async function pushToCloud() {
+      if (!config.endpoint || !navigator.onLine) return;
+      try {
+        document.getElementById('syncStatus').textContent = 'Syncing...';
+        await fetch(config.endpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            key: config.storeKey,
+            data: state
+          })
+        });
+        document.getElementById('syncStatus').textContent = 'Synced';
+      } catch (err) {
+        document.getElementById('syncStatus').textContent = 'Sync pending';
+      }
+    }
+
+    async function pullFromCloud() {
+      if (!config.endpoint || !navigator.onLine) return;
+      try {
+        document.getElementById('syncStatus').textContent = 'Pulling updates...';
+        const separator = config.endpoint.indexOf('?') === -1 ? '?' : '&';
+        const url =
+          config.endpoint +
+          separator +
+          'key=' +
+          encodeURIComponent(config.storeKey) +
+          '&t=' +
+          Date.now();
+        const response = await fetch(url);
+        const payload = await response.json();
+        const remoteData = payload && payload.data ? payload.data : payload;
+
+        if (remoteData && (Array.isArray(remoteData.items) || Array.isArray(remoteData.sales))) {
+          const remoteUpdatedAt = Number(remoteData.updatedAt || 0);
+          if (remoteUpdatedAt >= Number(state.updatedAt || 0)) {
+            state = {
+              items: Array.isArray(remoteData.items) ? remoteData.items : [],
+              sales: Array.isArray(remoteData.sales) ? remoteData.sales : [],
+              updatedAt: remoteUpdatedAt
+            };
+            saveLocal(false);
+          }
+        }
+        document.getElementById('syncStatus').textContent = 'Synced';
+      } catch (err) {
+        document.getElementById('syncStatus').textContent = 'Offline / Local active';
+      }
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJson() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const backupObj = {
+        storeKey: config.storeKey,
+        exportedAt: new Date().toISOString(),
+        data: state
+      };
+      triggerDownload(
+        JSON.stringify(backupObj, null, 2),
+        'zareef-medical-backup-' + dateStr + '.json',
+        'application/json'
+      );
+      document.getElementById('syncMsg').textContent = 'Full backup (.json) exported.';
+    }
+
+    function exportCsv() {
+      const headers = ['Barcode', 'Medicine Name', 'Quantity', 'Unit Price', 'Expiry Date'];
+      const rows = [headers];
+      state.items.forEach((item) => {
+        rows.push([
+          item.barcode || '',
+          item.name || '',
+          item.qty || 0,
+          item.price || 0,
+          item.expiry || ''
+        ]);
+      });
+      const csvContent = rows
+        .map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(','))
+        .join('\n');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      triggerDownload(csvContent, 'zareef-medical-inventory-' + dateStr + '.csv', 'text/csv;charset=utf-8;');
+      document.getElementById('syncMsg').textContent = 'Inventory sheet (.csv) exported.';
+    }
+
+    function showExportDataText() {
+      const wrap = document.getElementById('exportTextWrap');
+      const box = document.getElementById('exportDataText');
+      box.value = JSON.stringify(state, null, 2);
+      wrap.classList.remove('hidden');
+      box.focus();
+      box.select();
+      document.getElementById('syncMsg').textContent = 'Export data text ready.';
+    }
+
+    function copyExportDataText() {
+      const box = document.getElementById('exportDataText');
+      box.classList.remove('hidden');
+      box.focus();
+      box.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('syncMsg').textContent = 'Export data text copied to clipboard.';
+      } catch (err) {
+        document.getElementById('syncMsg').textContent = 'Select and copy the text manually.';
+      }
+    }
+
+    function importJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          const incoming = parsed && parsed.data ? parsed.data : parsed;
+          if (!incoming || (!Array.isArray(incoming.items) && !Array.isArray(incoming.sales))) {
+            document.getElementById('syncMsg').textContent = 'Invalid backup file format.';
+            return;
+          }
+          state = {
+            items: Array.isArray(incoming.items) ? incoming.items : [],
+            sales: Array.isArray(incoming.sales) ? incoming.sales : [],
+            updatedAt: Number(incoming.updatedAt || Date.now())
+          };
+          saveLocal(false);
+          pushToCloud();
+          document.getElementById('syncMsg').textContent = 'Backup restored successfully.';
+        } catch (err) {
+          document.getElementById('syncMsg').textContent = 'Unable to read backup file.';
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function clearAllLocalData() {
+      state = {
+        items: [],
+        sales: [],
+        updatedAt: Date.now()
+      };
+      saveLocal(false);
+      pushToCloud();
+      document.getElementById('syncMsg').textContent = 'All local data cleared.';
+    }
+
+    // Barcode Scanner with camera BarcodeDetector + manual fallback
+    async function startScanner(inputId, msgId, autoSelect = false) {
+      scanTargetInputId = inputId;
+      scanTargetMsgId = msgId;
+      scanAutoSelect = autoSelect;
+
+      document.getElementById('manualScanInput').value = '';
+      document.getElementById('scannerInfo').textContent = 'Starting camera...';
+      document.getElementById('scannerModal').classList.remove('hidden');
+
+      const video = document.getElementById('scannerVideo');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('scannerInfo').textContent =
+          'Camera unavailable on this device. Enter barcode manually below.';
+        return;
+      }
+
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = scanStream;
+        document.getElementById('scannerInfo').textContent = 'Point camera at barcode...';
+
+        if ('BarcodeDetector' in window) {
+          const detector = new window.BarcodeDetector();
+          scanInterval = setInterval(async () => {
+            if (!scanStream || video.readyState < 2) return;
+            try {
+              const detected = await detector.detect(video);
+              if (detected && detected.length > 0 && detected[0].rawValue) {
+                completeScan(detected[0].rawValue);
+              }
+            } catch (err) {
+              // Ignore transient frame detection errors
+            }
+          }, 400);
+        } else {
+          document.getElementById('scannerInfo').textContent =
+            'Camera active. Auto-scan unsupported here—enter barcode manually below.';
+        }
+      } catch (err) {
+        document.getElementById('scannerInfo').textContent =
+          'Camera permission denied or unavailable. Enter barcode manually below.';
+      }
+    }
+
+    function applyManualBarcode() {
+      const code = document.getElementById('manualScanInput').value.trim();
+      if (!code) {
+        document.getElementById('scannerInfo').textContent = 'Please enter a barcode first.';
+        return;
+      }
+      completeScan(code);
+    }
+
+    function completeScan(code) {
+      const cleaned = String(code || '').trim();
+      if (scanTargetInputId) {
+        const inputEl = document.getElementById(scanTargetInputId);
+        if (inputEl) {
+          inputEl.value = cleaned;
+        }
+        if (scanAutoSelect) {
+          findByBarcode(cleaned);
+        }
+      }
+      if (scanTargetMsgId) {
+        const msgEl = document.getElementById(scanTargetMsgId);
+        if (msgEl) {
+          msgEl.textContent = 'Barcode set: ' + cleaned;
+        }
+      }
+      stopScanner();
+    }
+
+    function stopScanner() {
+      if (scanInterval) {
+        clearInterval(scanInterval);
+        scanInterval = null;
+      }
+      if (scanStream) {
+        scanStream.getTracks().forEach((track) => track.stop());
+        scanStream = null;
+      }
+      const video = document.getElementById('scannerVideo');
+      if (video) {
+        video.srcObject = null;
+      }
+      document.getElementById('scannerModal').classList.add('hidden');
+    }
+
+    window.addEventListener('online', updateNetStatus);
+    window.addEventListener('offline', updateNetStatus);
+
+    loadLocal();
+    renderAll();
+    updateNetStatus();
+
+    setInterval(() => {
+      if (navigator.onLine && config.endpoint) {
+        pullFromCloud();
+      }
+    }, 15000);
+  </script>
+</body>
+</html>
