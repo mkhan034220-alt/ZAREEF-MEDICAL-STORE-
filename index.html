@@ -2,1360 +2,659 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Zareef Medical Store — Pharmacy Inventory & Daily Sales</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zareef Medical Store</title>
   <style>
-    * {
-      font-family: 'Inter', sans-serif;
-      -webkit-tap-highlight-color: transparent;
+    :root {
+      --green: #0f5c3b;
+      --green-dark: #0a422a;
+      --gold: #e8b923;
+      --bg: #f2f5f3;
+      --card: #ffffff;
+      --text: #16241d;
+      --muted: #5b6e64;
+      --border: #d5dfd9;
     }
+    * { box-sizing: border-box; }
     body {
-      background-color: #eef2ef;
-      color: #16241d;
-      padding-bottom: 84px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 74px;
     }
-    /* Custom scrollbar for clean mobile feel */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+    header {
+      background: var(--green);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5cf;
-      border-radius: 9999px;
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 2px 0 6px; font-size: 12px; opacity: 0.85; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255,255,255,0.16);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
     }
-    .brand-green {
-      background-color: #0f5c3b;
-    }
-    .brand-green-dark {
-      background-color: #0b462d;
-    }
-    .brand-gold {
-      background-color: #e8b923;
-    }
-    .brand-gold-hover:hover {
-      background-color: #d9aa18;
-    }
-    .tab-active {
-      color: #0f5c3b;
-      border-top: 3px solid #0f5c3b;
-      background-color: #f3f8f5;
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
       font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
     }
-    .tab-inactive {
-      color: #4b5e54;
-      border-top: 3px solid transparent;
+    .btn-gold { background: var(--gold); color: #16241d; }
+    .btn-green { background: var(--green); color: #fff; width: 100%; }
+    .btn-light { background: #eaf1ed; color: var(--text); }
+    .btn-danger { background: #fdecec; color: #b42318; width: 100%; margin-top: 8px; }
+    .container { padding: 14px; max-width: 680px; margin: auto; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--green); margin: 4px 0 2px; }
+    .stat-sub { font-size: 11px; color: var(--muted); }
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 17px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+    }
+    input:disabled { background: #eef2ef; color: var(--muted); }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: -4px 0 12px;
+      font-size: 13px;
       font-weight: 600;
+      color: var(--green-dark);
+      cursor: pointer;
+    }
+    .check-row input { width: auto; margin: 0; transform: scale(1.15); }
+    .item-row {
+      padding: 11px 0;
+      border-bottom: 1px solid #eef2ef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-title { font-weight: 700; font-size: 15px; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pill {
+      background: #e8f3ed;
+      color: var(--green-dark);
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 10;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      border-top: 3px solid transparent;
+      padding: 12px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      color: var(--green);
+      border-top-color: var(--green);
+      background: #f5faf7;
+    }
+    .hidden { display: none; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 20;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 16px;
+      padding: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2933;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 30;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- Toast Notification Banner (No alert() used) -->
-  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
-    <div id="toastInner" class="bg-[#1f1a17] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between text-sm font-medium">
-      <span id="toastMessage">Ready</span>
-      <span class="w-2.5 h-2.5 rounded-full bg-[#e8b923] ml-3 shrink-0"></span>
-    </div>
-  </div>
-
-  <!-- Top Header -->
-  <header class="brand-green text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-md sticky top-0 z-30">
-    <div class="max-w-2xl mx-auto">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">Zareef Medical Store</h1>
-          <p class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">Pharmacy Inventory &amp; Daily Sales</p>
-        </div>
-        <button onclick="openSyncModal()" class="brand-gold brand-gold-hover text-[#16241d] font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow active:scale-95 transition shrink-0">
-          Sync &amp; Export
-        </button>
-      </div>
-
-      <!-- Status Pills -->
-      <div class="flex flex-wrap items-center gap-2 mt-3.5 text-[11px] sm:text-xs font-semibold">
-        <span id="pillNetwork" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full flex items-center gap-1.5">
-          <span id="netDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="netText">Online</span>
-        </span>
-        <span id="pillSync" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full">
-          Auto-Synced
-        </span>
-        <span id="pillSaved" class="bg-white/15 border border-white/20 px-3 py-1 rounded-full">
-          Last Saved: --:--
-        </span>
+  <header>
+    <div class="brand">
+      <h1>Zareef Medical Store</h1>
+      <p>Pharmacy Inventory & Daily Sales</p>
+      <div class="badges">
+        <span class="badge" id="netBadge">Online</span>
+        <span class="badge" id="syncBadge">Auto-Sync Ready</span>
+        <span class="badge" id="savedBadge">Last Saved: --:--</span>
       </div>
     </div>
+    <button class="btn btn-gold" onclick="openSync()">Sync & Export</button>
   </header>
 
-  <!-- Main Content Area -->
-  <main class="flex-1 w-full max-w-2xl mx-auto px-3.5 pt-4 space-y-4">
-
-    <!-- Dashboard 4 Summary Cards -->
-    <section class="grid grid-cols-2 gap-3">
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-emerald-900/5">
-        <p class="text-xs font-semibold text-slate-500">Total Stock</p>
-        <p id="cardTotalQty" class="text-2xl font-extrabold text-[#0f5c3b] mt-1">0</p>
-        <p id="cardTotalMedicines" class="text-[11px] font-medium text-slate-500 mt-0.5">0 medicines in stock</p>
+  <div class="container">
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total Stock</div>
+        <div class="stat-val" id="statItems">0</div>
+        <div class="stat-sub">medicines in stock</div>
       </div>
-
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-emerald-900/5">
-        <p class="text-xs font-semibold text-slate-500">Inventory Valuation</p>
-        <p id="cardValuation" class="text-2xl font-extrabold text-[#0f5c3b] mt-1">Rs 0</p>
-        <p class="text-[11px] font-medium text-slate-500 mt-0.5">Retail stock value</p>
+      <div class="stat-card">
+        <div class="stat-label">Inventory Valuation</div>
+        <div class="stat-val" id="statValue">0</div>
+        <div class="stat-sub">total retail value</div>
       </div>
-
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-emerald-900/5">
-        <p class="text-xs font-semibold text-slate-500">Expiring Soon</p>
-        <p id="cardExpiring" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
-        <p class="text-[11px] font-medium text-slate-500 mt-0.5">Within 90 days</p>
+      <div class="stat-card">
+        <div class="stat-label">Expiring Soon</div>
+        <div class="stat-val" id="statExpiring">0</div>
+        <div class="stat-sub">Within 90 days</div>
       </div>
-
-      <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-emerald-900/5">
-        <p class="text-xs font-semibold text-slate-500">Today's Sales</p>
-        <p id="cardSalesCount" class="text-2xl font-extrabold text-[#0f5c3b] mt-1">0</p>
-        <p id="cardSalesAmount" class="text-[11px] font-medium text-slate-500 mt-0.5">Amount: Rs 0</p>
+      <div class="stat-card">
+        <div class="stat-label">Today's Sales</div>
+        <div class="stat-val" id="statSales">0</div>
+        <div class="stat-sub" id="statSalesAmt">Amount: 0</div>
       </div>
-    </section>
-
-    <!-- TAB 1: STOCK OUT / DISPENSE (Default Active Tab) -->
-    <section id="viewStockOut" class="bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-emerald-900/10 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-[#16241d]">Stock Out / Dispense</h2>
-        <button type="button" onclick="openScanner('out')" class="bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3b] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
-          Camera Scan
-        </button>
-      </div>
-
-      <!-- Instant Search / Barcode Input -->
-      <div>
-        <label for="outSearchInput" class="block text-xs font-bold text-slate-700 mb-1.5">Scan Barcode or Type Medicine Name</label>
-        <div class="relative">
-          <input
-            type="text"
-            id="outSearchInput"
-            autocomplete="off"
-            placeholder="Scan barcode or type name (e.g. Panadol)..."
-            oninput="handleOutSearch()"
-            onkeydown="handleOutSearchKey(event)"
-            class="w-full px-4 py-3 pr-10 rounded-xl border-2 border-emerald-700/30 focus:border-[#0f5c3b] focus:outline-none text-sm font-medium bg-emerald-50/30"
-          />
-          <button type="button" id="clearOutSearchBtn" onclick="clearOutSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1.5 py-0.5 rounded">
-            ✕
-          </button>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-1">Scanning a barcode or typing automatically selects the matching medicine below.</p>
-      </div>
-
-      <!-- Instant Quick-Match Pills (when multiple matches exist) -->
-      <div id="outQuickMatches" class="hidden flex flex-wrap gap-1.5"></div>
-
-      <!-- Selected Medicine Card / Dropdown -->
-      <div>
-        <label for="outSelectMedicine" class="block text-xs font-bold text-slate-700 mb-1.5">Selected Medicine</label>
-        <select
-          id="outSelectMedicine"
-          onchange="onOutMedicineSelectChange()"
-          class="w-full px-3.5 py-3 rounded-xl border-2 border-[#0f5c3b] bg-white text-sm font-semibold text-[#16241d] focus:outline-none"
-        >
-          <option value="">No medicines available</option>
-        </select>
-
-        <!-- Selected Item Live Details Pill -->
-        <div id="selectedMedDetails" class="hidden mt-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div>
-            <span class="text-slate-500">Available Stock:</span>
-            <strong id="selMedStock" class="text-[#0f5c3b] font-extrabold text-sm ml-1">0</strong>
-          </div>
-          <div>
-            <span class="text-slate-500">Price:</span>
-            <strong id="selMedPrice" class="text-slate-800 font-bold ml-1">Rs 0</strong>
-          </div>
-          <div>
-            <span class="text-slate-500">Expiry:</span>
-            <strong id="selMedExpiry" class="text-slate-800 font-bold ml-1">-</strong>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quantity to Dispense -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <label for="outQuantity" class="block text-xs font-bold text-slate-700">Quantity to Dispense</label>
-          <span id="outLineTotal" class="text-xs font-bold text-[#0f5c3b]">Total: Rs 0</span>
-        </div>
-        <input
-          type="number"
-          id="outQuantity"
-          min="1"
-          inputmode="numeric"
-          placeholder="Enter quantity"
-          oninput="updateOutLineTotal()"
-          class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm font-semibold"
-        />
-      </div>
-
-      <button type="button" onclick="recordSale()" class="w-full brand-green hover:bg-[#0b462d] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.99] transition text-sm sm:text-base">
-        Record Sale
-      </button>
-    </section>
-
-    <!-- TAB 2: STOCK IN -->
-    <section id="viewStockIn" class="hidden bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-emerald-900/10 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-[#16241d]">Stock In / Add Medicine</h2>
-        <button type="button" onclick="openScanner('in')" class="bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3b] border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/></svg>
-          Scan Barcode
-        </button>
-      </div>
-
-      <div>
-        <label for="inBarcode" class="block text-xs font-bold text-slate-700 mb-1">Barcode (Optional — Auto-fills if existing)</label>
-        <input
-          type="text"
-          id="inBarcode"
-          placeholder="Scan or type barcode..."
-          oninput="prefillExistingByBarcode()"
-          class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-        />
-      </div>
-
-      <div>
-        <label for="inName" class="block text-xs font-bold text-slate-700 mb-1">Medicine Name *</label>
-        <input
-          type="text"
-          id="inName"
-          placeholder="e.g. Panadol 500mg Tablet"
-          class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-        />
-      </div>
-
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label for="inQty" class="block text-xs font-bold text-slate-700 mb-1">Quantity to Add *</label>
-          <input
-            type="number"
-            id="inQty"
-            min="1"
-            inputmode="numeric"
-            placeholder="e.g. 50"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-          />
-        </div>
-        <div>
-          <label for="inPrice" class="block text-xs font-bold text-slate-700 mb-1">Unit Retail Price (Rs) *</label>
-          <input
-            type="number"
-            id="inPrice"
-            min="0"
-            step="0.01"
-            inputmode="decimal"
-            placeholder="e.g. 25"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label for="inExpiry" class="block text-xs font-bold text-slate-700 mb-1">Expiry Date (Optional)</label>
-        <input
-          type="date"
-          id="inExpiry"
-          class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-        />
-      </div>
-
-      <button type="button" onclick="saveStockIn()" class="w-full brand-green hover:bg-[#0b462d] text-white font-bold py-3.5 rounded-xl shadow-md active:scale-[0.99] transition text-sm sm:text-base">
-        Add to Inventory
-      </button>
-    </section>
-
-    <!-- TAB 3: INVENTORY LIST -->
-    <section id="viewInventory" class="hidden bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-emerald-900/10 space-y-3.5">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-lg font-extrabold text-[#16241d]">Inventory</h2>
-        <span id="invCountBadge" class="text-xs font-bold bg-emerald-50 text-[#0f5c3b] px-3 py-1 rounded-full border border-emerald-200">0 Items</span>
-      </div>
-
-      <div class="flex gap-2">
-        <input
-          type="text"
-          id="invSearchInput"
-          placeholder="Search medicine by name or barcode..."
-          oninput="renderInventoryList()"
-          class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-        />
-        <button type="button" onclick="openScanner('inv')" class="bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3b] border border-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-bold shrink-0">
-          Scan
-        </button>
-      </div>
-
-      <div id="inventoryListContainer" class="divide-y divide-slate-100 max-h-[55vh] overflow-y-auto">
-        <p class="text-sm text-slate-500 text-center py-8">No medicines in stock yet.</p>
-      </div>
-    </section>
-
-    <!-- TAB 4: DAILY LOG -->
-    <section id="viewDailyLog" class="hidden bg-white p-4 sm:p-5 rounded-3xl shadow-sm border border-emerald-900/10 space-y-3.5">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-[#16241d]">Daily Sales Log</h2>
-        <span id="logTotalBadge" class="text-xs font-bold bg-amber-50 text-amber-800 px-3 py-1 rounded-full border border-amber-200">Today: Rs 0</span>
-      </div>
-
-      <div id="dailyLogContainer" class="divide-y divide-slate-100 max-h-[55vh] overflow-y-auto">
-        <p class="text-sm text-slate-500 text-center py-8">No sales recorded today.</p>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Fixed Bottom Navigation Bar -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30">
-    <div class="max-w-2xl mx-auto grid grid-cols-4 text-xs">
-      <button id="navStockIn" onclick="switchTab('StockIn')" class="tab-inactive py-3.5 text-center transition">
-        Stock In
-      </button>
-      <button id="navStockOut" onclick="switchTab('StockOut')" class="tab-active py-3.5 text-center transition">
-        Stock Out
-      </button>
-      <button id="navInventory" onclick="switchTab('Inventory')" class="tab-inactive py-3.5 text-center transition">
-        Inventory
-      </button>
-      <button id="navDailyLog" onclick="switchTab('DailyLog')" class="tab-inactive py-3.5 text-center transition">
-        Daily Log
-      </button>
     </div>
+
+    <!-- STOCK IN -->
+    <div class="card hidden" id="secIn">
+      <h2>Stock In / Add Medicine</h2>
+      <label>Barcode (Optional)</label>
+      <input type="text" id="inBarcode" placeholder="Scan or enter barcode" />
+
+      <label>Medicine Name</label>
+      <input type="text" id="inName" placeholder="e.g. Panadol 500mg / Bandage" />
+
+      <label>Quantity</label>
+      <input type="number" id="inQty" min="1" placeholder="Enter quantity" />
+
+      <label>Retail Price (Per Unit)</label>
+      <input type="number" id="inPrice" min="0" step="0.01" placeholder="Enter price" />
+
+      <label>Expiry Date (Optional)</label>
+      <input type="date" id="inExpiry" />
+      <label class="check-row">
+        <input type="checkbox" id="noExpiryCheck" onchange="toggleNoExpiry()" />
+        No Expiry (بغیر ایکسپائری کے شامل کریں)
+      </label>
+
+      <button class="btn btn-green" onclick="addStock()">Save Stock & Auto-Sync</button>
+    </div>
+
+    <!-- STOCK OUT -->
+    <div class="card" id="secOut">
+      <h2>Stock Out / Dispense</h2>
+      <label>Search Name or Scan Barcode</label>
+      <input type="text" id="outSearch" placeholder="Type medicine name or scan barcode..." oninput="filterOutMedicines(true)" />
+
+      <label>Select Medicine</label>
+      <select id="outSelect"></select>
+
+      <label>Quantity to Dispense</label>
+      <input type="number" id="outQty" min="1" placeholder="Enter quantity" />
+
+      <button class="btn btn-green" onclick="recordSale()">Record Sale</button>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="card hidden" id="secInv">
+      <h2>Current Inventory</h2>
+      <input type="text" id="invSearch" placeholder="Search by name or barcode..." oninput="renderInventory()" />
+      <div id="invList"></div>
+    </div>
+
+    <!-- DAILY LOG -->
+    <div class="card hidden" id="secLog">
+      <h2>Daily Sales Log</h2>
+      <div id="logList"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn" id="navIn" onclick="showTab('In')">Stock In</button>
+    <button class="nav-btn active" id="navOut" onclick="showTab('Out')">Stock Out</button>
+    <button class="nav-btn" id="navInv" onclick="showTab('Inv')">Inventory</button>
+    <button class="nav-btn" id="navLog" onclick="showTab('Log')">Daily Log</button>
   </nav>
 
-  <!-- SYNC & EXPORT MODAL (NO 'Pull Latest Data' button — Pure Auto-Sync) -->
-  <div id="syncModal" class="fixed inset-0 bg-black/60 backdrop-blur-[1px] z-40 hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-xl font-extrabold text-[#16241d]">Sync &amp; Export</h3>
-        <button type="button" onclick="closeSyncModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-2 rounded-xl">
-          Close
-        </button>
+  <!-- SYNC & EXPORT MODAL (No Pull Latest Data Button - Pure Auto-Sync) -->
+  <div class="modal" id="syncModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h2 style="margin:0;">Sync & Export</h2>
+        <button class="btn btn-light" onclick="closeSync()">Close</button>
       </div>
 
-      <!-- Cloud Auto-Sync Settings -->
-      <div class="space-y-3">
-        <div>
-          <label for="cfgStoreKey" class="block text-xs font-bold text-slate-700 mb-1">Shared Store Key</label>
-          <input
-            type="text"
-            id="cfgStoreKey"
-            value="zareef-medical-store"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm font-medium"
-          />
-        </div>
+      <label>Shared Store Key</label>
+      <input type="text" id="storeKey" value="zareef-medical-store" />
 
-        <div>
-          <label for="cfgEndpointUrl" class="block text-xs font-bold text-slate-700 mb-1">Auto-Sync Endpoint URL</label>
-          <input
-            type="url"
-            id="cfgEndpointUrl"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#0f5c3b] focus:outline-none text-sm"
-          />
-          <p class="text-[11px] text-slate-500 mt-1">Once saved, all devices sync automatically in real time without manual pulling.</p>
-        </div>
+      <label>Auto-Sync Endpoint URL</label>
+      <input type="text" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" />
 
-        <button type="button" onclick="saveSyncConfig()" class="w-full brand-green hover:bg-[#0b462d] text-white font-bold py-3 rounded-xl shadow active:scale-[0.99] transition text-sm">
-          Save &amp; Sync Now
-        </button>
-      </div>
+      <button class="btn btn-green" onclick="saveAndSyncNow()">Save & Auto-Sync</button>
 
-      <hr class="border-slate-200" />
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
 
-      <!-- Backup, Export & Restore -->
-      <div class="space-y-2.5">
-        <h4 class="text-sm font-extrabold text-[#16241d]">Backup, Export &amp; Restore</h4>
+      <label>Backup & Export</label>
+      <button class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportJson()">Export Full Backup (.json)</button>
+      <button class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportCsv()">Export Inventory Sheet (.csv)</button>
 
-        <button type="button" onclick="exportFullJson()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm text-left flex items-center justify-between">
-          <span>Export Full Backup (.json)</span>
-          <span class="text-slate-400">↓</span>
-        </button>
+      <label style="margin-top:8px;">Import Backup File (.json)</label>
+      <input type="file" accept=".json" onchange="importJson(event)" />
 
-        <button type="button" onclick="exportInventoryCsv()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm text-left flex items-center justify-between">
-          <span>Export Inventory Sheet (.csv)</span>
-          <span class="text-slate-400">↓</span>
-        </button>
-
-        <button type="button" onclick="toggleRawExportText()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm text-left flex items-center justify-between">
-          <span>Show / Copy Export Data Text</span>
-          <span class="text-slate-400">⧉</span>
-        </button>
-
-        <div id="rawExportBox" class="hidden space-y-2 pt-1">
-          <textarea id="rawExportTextarea" rows="4" readonly class="w-full p-2.5 rounded-xl border border-slate-300 text-[11px] font-mono bg-slate-50"></textarea>
-          <button type="button" onclick="copyRawExportText()" class="w-full bg-emerald-700 text-white font-bold py-2 rounded-xl text-xs">
-            Copy JSON Text
-          </button>
-        </div>
-
-        <div class="pt-1">
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Import Backup File (.json)</label>
-          <input
-            type="file"
-            id="importJsonInput"
-            accept=".json,application/json"
-            onchange="importBackupJson(event)"
-            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-[#0f5c3b] hover:file:bg-emerald-100"
-          />
-        </div>
-
-        <div class="pt-2">
-          <button type="button" id="clearLocalBtn" onclick="handleClearLocalData()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold py-2.5 rounded-xl text-xs sm:text-sm transition">
-            Clear All Local Data
-          </button>
-        </div>
-      </div>
+      <button class="btn btn-danger" onclick="clearAllLocal()">Clear All Local Data</button>
     </div>
   </div>
 
-  <!-- CAMERA BARCODE SCANNER MODAL -->
-  <div id="scannerModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-[#16241d]">Scan Medicine Barcode</h3>
-        <button type="button" onclick="closeScanner()" class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold">Close</button>
-      </div>
-      <div class="relative rounded-2xl overflow-hidden bg-black aspect-video flex items-center justify-center">
-        <video id="scannerVideo" class="w-full h-full object-cover" playsinline muted></video>
-        <div class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-amber-400 shadow-[0_0_8px_#e8b923]"></div>
-      </div>
-      <p id="scannerHint" class="text-xs text-slate-600 text-center">Point camera at barcode. It will automatically fill &amp; select the medicine.</p>
-    </div>
-  </div>
-
-  <!-- EDIT MEDICINE MODAL -->
-  <div id="editModal" class="fixed inset-0 bg-black/60 z-40 hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold text-[#16241d]">Edit Medicine</h3>
-        <button type="button" onclick="closeEditModal()" class="bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold">Close</button>
-      </div>
-      <input type="hidden" id="editItemId" />
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Barcode</label>
-        <input type="text" id="editBarcode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Medicine Name</label>
-        <input type="text" id="editName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Stock Quantity</label>
-          <input type="number" id="editQty" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Unit Price (Rs)</label>
-          <input type="number" id="editPrice" min="0" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Expiry Date</label>
-        <input type="date" id="editExpiry" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div class="flex gap-2 pt-1">
-        <button type="button" onclick="deleteEditItem()" class="flex-1 bg-rose-50 text-rose-700 border border-rose-200 font-bold py-3 rounded-xl text-xs">Delete</button>
-        <button type="button" onclick="saveEditItem()" class="flex-[2] brand-green text-white font-bold py-3 rounded-xl text-xs">Save Changes</button>
-      </div>
-    </div>
-  </div>
+  <div class="toast" id="toast"></div>
 
   <script>
-    // =========================================================================
-    // STATE & STORAGE CONFIGURATION
-    // =========================================================================
-    const STORAGE_DATA_KEY = 'zareef_medical_store_data_v2';
-    const STORAGE_CFG_KEY = 'zareef_medical_store_cfg_v2';
+    const DATA_KEY = 'ZAREEF_STORE_DATA_V2';
+    const CFG_KEY = 'ZAREEF_STORE_CFG_V2';
 
-    let storeData = {
-      items: [],
-      sales: [],
-      updatedAt: 0
-    };
-
-    let syncConfig = {
-      key: 'zareef-medical-store',
-      url: ''
-    };
-
+    let state = JSON.parse(localStorage.getItem(DATA_KEY) || '{"items":[],"sales":[],"updatedAt":0}');
+    let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{"key":"zareef-medical-store","url":""}');
     let isSyncing = false;
-    let pendingPush = false;
-    let clearConfirmTimer = null;
-    let clearConfirmArmed = false;
-    let scannerStream = null;
-    let scannerInterval = null;
-    let scannerTarget = 'out';
 
-    // Load saved data and config safely
-    function loadFromLocalStorage() {
-      try {
-        const rawData = localStorage.getItem(STORAGE_DATA_KEY);
-        if (rawData) {
-          const parsed = JSON.parse(rawData);
-          if (parsed && Array.isArray(parsed.items)) {
-            storeData = {
-              items: parsed.items || [],
-              sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-              updatedAt: Number(parsed.updatedAt) || 0
-            };
-          }
-        }
-        const rawCfg = localStorage.getItem(STORAGE_CFG_KEY);
-        if (rawCfg) {
-          const parsedCfg = JSON.parse(rawCfg);
-          syncConfig.key = (parsedCfg.key || 'zareef-medical-store').trim();
-          syncConfig.url = (parsedCfg.url || '').trim();
-        }
-      } catch (err) {
-        console.error('Local storage load error:', err);
-      }
-      document.getElementById('cfgStoreKey').value = syncConfig.key;
-      document.getElementById('cfgEndpointUrl').value = syncConfig.url;
-    }
+    document.getElementById('storeKey').value = cfg.key || 'zareef-medical-store';
+    document.getElementById('syncUrl').value = cfg.url || '';
 
-    function persistLocal(updateTimestamp = true) {
-      if (updateTimestamp) {
-        storeData.updatedAt = Date.now();
-      }
-      try {
-        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(storeData));
-      } catch (err) {
-        showToast('Storage warning: Could not save locally');
-      }
-      updateSavedClock();
-      renderAllViews();
-    }
-
-    function updateSavedClock() {
-      const ts = storeData.updatedAt ? new Date(storeData.updatedAt) : new Date();
-      const hh = String(ts.getHours()).padStart(2, '0');
-      const mm = String(ts.getMinutes()).padStart(2, '0');
-      document.getElementById('pillSaved').textContent = `Last Saved: ${hh}:${mm}`;
-    }
-
-    // =========================================================================
-    // TOAST NOTIFICATION (Replaces alert/confirm)
-    // =========================================================================
-    let toastTimeout = null;
     function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const text = document.getElementById('toastMessage');
-      text.textContent = msg;
-      box.classList.remove('opacity-0', '-translate-y-4');
-      box.classList.add('opacity-100', 'translate-y-0');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        box.classList.add('opacity-0', '-translate-y-4');
-        box.classList.remove('opacity-100', 'translate-y-0');
-      }, 2800);
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
     }
 
-    // =========================================================================
-    // TAB NAVIGATION
-    // =========================================================================
-    function switchTab(tabName) {
-      const tabs = ['StockIn', 'StockOut', 'Inventory', 'DailyLog'];
-      tabs.forEach(t => {
-        const viewEl = document.getElementById('view' + t);
-        const navEl = document.getElementById('nav' + t);
-        if (t === tabName) {
-          viewEl.classList.remove('hidden');
-          navEl.classList.remove('tab-inactive');
-          navEl.classList.add('tab-active');
-        } else {
-          viewEl.classList.add('hidden');
-          navEl.classList.remove('tab-active');
-          navEl.classList.add('tab-inactive');
-        }
+    function updateTimeBadge() {
+      if (!state.updatedAt) return;
+      const d = new Date(state.updatedAt);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      document.getElementById('savedBadge').textContent = `Last Saved: ${hh}:${mm}`;
+    }
+
+    function saveLocal() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      updateTimeBadge();
+      renderAll();
+    }
+
+    function showTab(name) {
+      ['In', 'Out', 'Inv', 'Log'].forEach(t => {
+        document.getElementById('sec' + t).classList.toggle('hidden', t !== name);
+        document.getElementById('nav' + t).classList.toggle('active', t === name);
       });
-      if (tabName === 'StockOut') {
-        handleOutSearch();
-      } else if (tabName === 'Inventory') {
-        renderInventoryList();
-      } else if (tabName === 'DailyLog') {
-        renderDailyLog();
-      }
+      renderAll();
     }
 
-    // =========================================================================
-    // DASHBOARD SUMMARY CARDS
-    // =========================================================================
-    function renderDashboard() {
-      const items = storeData.items || [];
-      const sales = storeData.sales || [];
+    function openSync() { document.getElementById('syncModal').classList.add('open'); }
+    function closeSync() { document.getElementById('syncModal').classList.remove('open'); }
 
-      let totalUnits = 0;
-      let totalValue = 0;
-      let expiringCount = 0;
-      const now = Date.now();
-      const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
-
-      items.forEach(item => {
-        const qty = Number(item.qty) || 0;
-        const price = Number(item.price) || 0;
-        if (qty > 0) {
-          totalUnits += qty;
-          totalValue += qty * price;
-          if (item.expiry) {
-            const expTime = new Date(item.expiry).getTime();
-            if (!isNaN(expTime) && expTime - now <= ninetyDaysMs) {
-              expiringCount++;
-            }
-          }
-        }
-      });
-
-      const inStockMedsCount = items.filter(i => (Number(i.qty) || 0) > 0).length;
-      document.getElementById('cardTotalQty').textContent = totalUnits;
-      document.getElementById('cardTotalMedicines').textContent = `${inStockMedsCount} medicines in stock`;
-      document.getElementById('cardValuation').textContent = `Rs ${Math.round(totalValue).toLocaleString()}`;
-      document.getElementById('cardExpiring').textContent = expiringCount;
-
-      // Today's sales
-      const todayStr = new Date().toDateString();
-      const todaySales = sales.filter(s => new Date(s.timestamp).toDateString() === todayStr);
-      const todayRevenue = todaySales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
-
-      document.getElementById('cardSalesCount').textContent = todaySales.length;
-      document.getElementById('cardSalesAmount').textContent = `Amount: Rs ${Math.round(todayRevenue).toLocaleString()}`;
-      document.getElementById('logTotalBadge').textContent = `Today: Rs ${Math.round(todayRevenue).toLocaleString()}`;
+    function toggleNoExpiry() {
+      const cb = document.getElementById('noExpiryCheck');
+      const inp = document.getElementById('inExpiry');
+      inp.disabled = cb.checked;
+      if (cb.checked) inp.value = '';
     }
 
-    // =========================================================================
-    // STOCK OUT: INSTANT SEARCH & BARCODE AUTO-SELECT
-    // =========================================================================
-    function handleOutSearch() {
-      const inputEl = document.getElementById('outSearchInput');
-      const clearBtn = document.getElementById('clearOutSearchBtn');
-      const selectEl = document.getElementById('outSelectMedicine');
-      const quickBox = document.getElementById('outQuickMatches');
-
-      const query = (inputEl.value || '').trim().toLowerCase();
-      clearBtn.classList.toggle('hidden', query.length === 0);
-
-      const availableItems = storeData.items.filter(it => (Number(it.qty) || 0) > 0);
-
-      if (availableItems.length === 0) {
-        selectEl.innerHTML = '<option value="">No medicines available</option>';
-        quickBox.classList.add('hidden');
-        document.getElementById('selectedMedDetails').classList.add('hidden');
-        updateOutLineTotal();
-        return;
-      }
-
-      // Filter by exact barcode first, then partial barcode or name
-      let matches = availableItems;
-      if (query) {
-        const exactBarcode = availableItems.filter(it => (it.barcode || '').toLowerCase() === query);
-        if (exactBarcode.length > 0) {
-          matches = exactBarcode;
-        } else {
-          matches = availableItems.filter(it =>
-            (it.name || '').toLowerCase().includes(query) ||
-            (it.barcode || '').toLowerCase().includes(query)
-          );
-        }
-      }
-
-      if (matches.length === 0) {
-        selectEl.innerHTML = `<option value="">No match for "${escapeHtml(inputEl.value)}"</option>`;
-        quickBox.classList.add('hidden');
-        document.getElementById('selectedMedDetails').classList.add('hidden');
-        updateOutLineTotal();
-        return;
-      }
-
-      // Populate select and automatically select the top match
-      selectEl.innerHTML = matches.map(it => {
-        const bcLabel = it.barcode ? ` [${escapeHtml(it.barcode)}]` : '';
-        return `<option value="${escapeHtml(it.id)}">${escapeHtml(it.name)}${bcLabel} — Stock: ${it.qty}</option>`;
-      }).join('');
-      selectEl.value = matches[0].id;
-
-      // Show quick-tap pills if user typed a search query and 2-6 items match
-      if (query && matches.length > 1 && matches.length <= 6) {
-        quickBox.classList.remove('hidden');
-        quickBox.innerHTML = matches.map(it => `
-          <button type="button" onclick="selectQuickOutItem('${escapeHtml(it.id)}')" class="text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-[#0f5c3b] border border-emerald-200 px-2.5 py-1 rounded-lg">
-            ${escapeHtml(it.name)} (${it.qty})
-          </button>
-        `).join('');
-      } else {
-        quickBox.classList.add('hidden');
-      }
-
-      onOutMedicineSelectChange();
-    }
-
-    function handleOutSearchKey(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const selectEl = document.getElementById('outSelectMedicine');
-        if (selectEl.value) {
-          const qtyInput = document.getElementById('outQuantity');
-          if (!qtyInput.value) qtyInput.value = '1';
-          updateOutLineTotal();
-          qtyInput.focus();
-        }
-      }
-    }
-
-    function selectQuickOutItem(id) {
-      const selectEl = document.getElementById('outSelectMedicine');
-      selectEl.value = id;
-      onOutMedicineSelectChange();
-      document.getElementById('outQuantity').focus();
-    }
-
-    function clearOutSearch() {
-      const inputEl = document.getElementById('outSearchInput');
-      inputEl.value = '';
-      handleOutSearch();
-      inputEl.focus();
-    }
-
-    function onOutMedicineSelectChange() {
-      const id = document.getElementById('outSelectMedicine').value;
-      const detailsBox = document.getElementById('selectedMedDetails');
-      const item = storeData.items.find(it => it.id === id);
-
-      if (!item) {
-        detailsBox.classList.add('hidden');
-        updateOutLineTotal();
-        return;
-      }
-
-      detailsBox.classList.remove('hidden');
-      document.getElementById('selMedStock').textContent = item.qty;
-      document.getElementById('selMedPrice').textContent = `Rs ${Number(item.price || 0)}`;
-      document.getElementById('selMedExpiry').textContent = item.expiry || 'N/A';
-      updateOutLineTotal();
-    }
-
-    function updateOutLineTotal() {
-      const id = document.getElementById('outSelectMedicine').value;
-      const qty = parseInt(document.getElementById('outQuantity').value, 10) || 0;
-      const item = storeData.items.find(it => it.id === id);
-      const price = item ? (Number(item.price) || 0) : 0;
-      document.getElementById('outLineTotal').textContent = `Total: Rs ${Math.round(qty * price).toLocaleString()}`;
-    }
-
-    function recordSale() {
-      const id = document.getElementById('outSelectMedicine').value;
-      const qty = parseInt(document.getElementById('outQuantity').value, 10);
-      const item = storeData.items.find(it => it.id === id);
-
-      if (!item) {
-        showToast('Please select an available medicine first');
-        return;
-      }
-      if (!qty || qty <= 0) {
-        showToast('Enter a valid quantity');
-        return;
-      }
-      if (qty > Number(item.qty)) {
-        showToast(`Only ${item.qty} available in stock`);
-        return;
-      }
-
-      item.qty = Number(item.qty) - qty;
-      const unitPrice = Number(item.price) || 0;
-      const total = qty * unitPrice;
-
-      storeData.sales.unshift({
-        id: 'sale_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        itemId: item.id,
-        name: item.name,
-        barcode: item.barcode || '',
-        qty: qty,
-        unitPrice: unitPrice,
-        total: total,
-        timestamp: Date.now()
-      });
-
-      document.getElementById('outQuantity').value = '';
-      document.getElementById('outSearchInput').value = '';
-
-      persistLocal(true);
-      triggerAutoPush();
-      showToast(`Sale recorded: ${item.name} × ${qty}`);
-    }
-
-    // =========================================================================
-    // STOCK IN: ADD OR MERGE INVENTORY
-    // =========================================================================
-    function prefillExistingByBarcode() {
-      const bc = (document.getElementById('inBarcode').value || '').trim().toLowerCase();
-      if (!bc) return;
-      const match = storeData.items.find(it => (it.barcode || '').toLowerCase() === bc);
-      if (match) {
-        document.getElementById('inName').value = match.name;
-        document.getElementById('inPrice').value = match.price || '';
-        if (match.expiry) document.getElementById('inExpiry').value = match.expiry;
-        showToast(`Existing item found: ${match.name}`);
-      }
-    }
-
-    function saveStockIn() {
-      const barcode = (document.getElementById('inBarcode').value || '').trim();
-      const name = (document.getElementById('inName').value || '').trim();
+    function addStock() {
+      const barcode = document.getElementById('inBarcode').value.trim();
+      const name = document.getElementById('inName').value.trim();
       const qty = parseInt(document.getElementById('inQty').value, 10);
-      const price = parseFloat(document.getElementById('inPrice').value);
-      const expiry = document.getElementById('inExpiry').value || '';
+      const price = parseFloat(document.getElementById('inPrice').value || '0');
+      const noExp = document.getElementById('noExpiryCheck').checked;
+      const rawExp = document.getElementById('inExpiry').value;
+      const expiry = noExp ? 'No Expiry' : (rawExp || 'No Expiry');
 
-      if (!name) {
-        showToast('Enter medicine name');
-        return;
-      }
-      if (!qty || qty <= 0) {
-        showToast('Enter valid quantity to add');
-        return;
-      }
-      if (isNaN(price) || price < 0) {
-        showToast('Enter valid retail price');
-        return;
-      }
+      if (!name) return showToast('Enter medicine name');
+      if (!qty || qty <= 0) return showToast('Enter valid quantity');
 
-      // Match existing by barcode (if provided) or exact case-insensitive name
-      let existing = null;
-      if (barcode) {
-        existing = storeData.items.find(it => (it.barcode || '').toLowerCase() === barcode.toLowerCase());
-      }
-      if (!existing) {
-        existing = storeData.items.find(it => (it.name || '').toLowerCase() === name.toLowerCase());
-      }
+      const existing = state.items.find(it =>
+        (barcode && it.barcode === barcode) ||
+        (it.name.toLowerCase() === name.toLowerCase() && (it.expiry || 'No Expiry') === expiry)
+      );
 
       if (existing) {
-        existing.qty = (Number(existing.qty) || 0) + qty;
-        existing.price = price;
+        existing.qty += qty;
+        if (price > 0) existing.price = price;
         if (barcode) existing.barcode = barcode;
-        if (expiry) existing.expiry = expiry;
-        showToast(`Updated ${existing.name} (+${qty})`);
       } else {
-        storeData.items.push({
-          id: 'med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          barcode: barcode,
-          name: name,
-          qty: qty,
-          price: price,
-          expiry: expiry
+        state.items.push({
+          id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+          barcode,
+          name,
+          qty,
+          price: isNaN(price) ? 0 : price,
+          expiry
         });
-        showToast(`Added ${name} (${qty} in stock)`);
       }
+
+      state.updatedAt = Date.now();
+      saveLocal();
+      pushAutoSync();
 
       document.getElementById('inBarcode').value = '';
       document.getElementById('inName').value = '';
       document.getElementById('inQty').value = '';
       document.getElementById('inPrice').value = '';
       document.getElementById('inExpiry').value = '';
+      document.getElementById('inExpiry').disabled = false;
+      document.getElementById('noExpiryCheck').checked = false;
 
-      persistLocal(true);
-      triggerAutoPush();
+      showToast('Stock Added & Synced');
     }
 
-    // =========================================================================
-    // INVENTORY LIST & EDITING
-    // =========================================================================
-    function renderInventoryList() {
-      const container = document.getElementById('inventoryListContainer');
-      const query = (document.getElementById('invSearchInput').value || '').trim().toLowerCase();
-      document.getElementById('invCountBadge').textContent = `${storeData.items.length} Items`;
+    function filterOutMedicines(autoSelectFirst = false) {
+      const q = (document.getElementById('outSearch').value || '').trim().toLowerCase();
+      const sel = document.getElementById('outSelect');
+      const available = state.items.filter(it => it.qty > 0);
+      const matches = q
+        ? available.filter(it =>
+            (it.name || '').toLowerCase().includes(q) ||
+            (it.barcode || '').toLowerCase().includes(q)
+          )
+        : available;
 
-      const filtered = storeData.items.filter(it =>
-        (it.name || '').toLowerCase().includes(query) ||
-        (it.barcode || '').toLowerCase().includes(query)
-      );
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">No matching medicines found.</p>`;
+      if (!matches.length) {
+        sel.innerHTML = '<option value="">No medicines available</option>';
         return;
       }
+
+      sel.innerHTML = matches.map(it => {
+        const expText = it.expiry && it.expiry !== 'No Expiry' ? ` | Exp: ${it.expiry}` : '';
+        return `<option value="${it.id}">${it.name} — Qty: ${it.qty} | Rs.${it.price || 0}${expText}</option>`;
+      }).join('');
+
+      if (autoSelectFirst) {
+        const exact = matches.find(it =>
+          (it.barcode || '').toLowerCase() === q ||
+          (it.name || '').toLowerCase() === q
+        );
+        sel.value = exact ? exact.id : matches[0].id;
+      }
+    }
+
+    function recordSale() {
+      const id = document.getElementById('outSelect').value;
+      const qty = parseInt(document.getElementById('outQty').value, 10);
+      const item = state.items.find(it => it.id === id);
+
+      if (!item) return showToast('No medicine selected');
+      if (!qty || qty <= 0) return showToast('Enter valid quantity');
+      if (qty > item.qty) return showToast(`Only ${item.qty} in stock`);
+
+      item.qty -= qty;
+      const amount = qty * (item.price || 0);
+      state.sales.unshift({
+        id: String(Date.now()),
+        name: item.name,
+        qty,
+        price: item.price || 0,
+        amount,
+        at: Date.now()
+      });
+
+      state.updatedAt = Date.now();
+      saveLocal();
+      pushAutoSync();
+
+      document.getElementById('outQty').value = '';
+      document.getElementById('outSearch').value = '';
+      filterOutMedicines(false);
+      showToast('Sale Recorded');
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById('invSearch').value || '').trim().toLowerCase();
+      const list = state.items.filter(it =>
+        (it.name || '').toLowerCase().includes(q) ||
+        (it.barcode || '').toLowerCase().includes(q)
+      );
+      const box = document.getElementById('invList');
+      if (!list.length) {
+        box.innerHTML = '<p style="color:#5b6e64;">No medicines found.</p>';
+        return;
+      }
+      box.innerHTML = list.map(it => {
+        const expLabel = it.expiry && it.expiry !== 'No Expiry' ? `Exp: ${it.expiry}` : 'No Expiry';
+        return `
+          <div class="item-row">
+            <div>
+              <div class="item-title">${it.name}</div>
+              <div class="item-meta">Barcode: ${it.barcode || '-'} • Rs.${it.price || 0} • ${expLabel}</div>
+            </div>
+            <span class="pill ${it.qty <= 5 ? 'warn' : ''}">Qty: ${it.qty}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDailyLog() {
+      const today = new Date().toDateString();
+      const todays = state.sales.filter(s => new Date(s.at).toDateString() === today);
+      const box = document.getElementById('logList');
+      if (!todays.length) {
+        box.innerHTML = '<p style="color:#5b6e64;">No sales recorded today.</p>';
+        return;
+      }
+      box.innerHTML = todays.map(s => {
+        const d = new Date(s.at);
+        const timeStr = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        return `
+          <div class="item-row">
+            <div>
+              <div class="item-title">${s.name} (x${s.qty})</div>
+              <div class="item-meta">${timeStr}</div>
+            </div>
+            <span class="pill">Rs.${s.amount}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const inStockItems = state.items.filter(it => it.qty > 0);
+      document.getElementById('statItems').textContent = inStockItems.length;
+
+      const totalVal = inStockItems.reduce((sum, it) => sum + (it.qty * (it.price || 0)), 0);
+      document.getElementById('statValue').textContent = Math.round(totalVal);
 
       const now = Date.now();
-      const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+      const ninetyDays = 90 * 24 * 60 * 60 * 1000;
+      const expiringCount = inStockItems.filter(it => {
+        if (!it.expiry || it.expiry === 'No Expiry') return false;
+        const t = Date.parse(it.expiry);
+        return !isNaN(t) && (t - now) <= ninetyDays;
+      }).length;
+      document.getElementById('statExpiring').textContent = expiringCount;
 
-      container.innerHTML = filtered.map(it => {
-        const qty = Number(it.qty) || 0;
-        const isLow = qty <= 5;
-        let expBadge = '';
-        if (it.expiry) {
-          const expMs = new Date(it.expiry).getTime();
-          if (!isNaN(expMs) && expMs - now <= ninetyDaysMs) {
-            expBadge = `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Exp: ${escapeHtml(it.expiry)}</span>`;
-          } else {
-            expBadge = `<span class="text-[11px] text-slate-400">Exp: ${escapeHtml(it.expiry)}</span>`;
-          }
-        }
+      const today = new Date().toDateString();
+      const todaySales = state.sales.filter(s => new Date(s.at).toDateString() === today);
+      const todayAmt = todaySales.reduce((sum, s) => sum + (s.amount || 0), 0);
+      document.getElementById('statSales').textContent = todaySales.length;
+      document.getElementById('statSalesAmt').textContent = `Amount: ${Math.round(todayAmt)}`;
 
-        return `
-          <div class="py-3 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="font-bold text-sm text-[#16241d] truncate">${escapeHtml(it.name)}</p>
-              <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
-                <span>Rs ${Number(it.price || 0)}</span>
-                ${it.barcode ? `<span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[11px]">${escapeHtml(it.barcode)}</span>` : ''}
-                ${expBadge}
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${isLow ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-[#0f5c3b] border border-emerald-200'}">
-                Qty: ${qty}
-              </span>
-              <button type="button" onclick="openEditModal('${escapeHtml(it.id)}')" class="text-xs font-bold text-slate-600 hover:text-[#0f5c3b] bg-slate-100 px-2.5 py-1.5 rounded-xl">
-                Edit
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openEditModal(id) {
-      const item = storeData.items.find(it => it.id === id);
-      if (!item) return;
-      document.getElementById('editItemId').value = item.id;
-      document.getElementById('editBarcode').value = item.barcode || '';
-      document.getElementById('editName').value = item.name || '';
-      document.getElementById('editQty').value = item.qty;
-      document.getElementById('editPrice').value = item.price;
-      document.getElementById('editExpiry').value = item.expiry || '';
-      document.getElementById('editModal').classList.remove('hidden');
-      document.getElementById('editModal').classList.add('flex');
-    }
-
-    function closeEditModal() {
-      document.getElementById('editModal').classList.add('hidden');
-      document.getElementById('editModal').classList.remove('flex');
-    }
-
-    function saveEditItem() {
-      const id = document.getElementById('editItemId').value;
-      const item = storeData.items.find(it => it.id === id);
-      if (!item) return;
-
-      const name = document.getElementById('editName').value.trim();
-      const qty = parseInt(document.getElementById('editQty').value, 10);
-      const price = parseFloat(document.getElementById('editPrice').value);
-
-      if (!name || isNaN(qty) || qty < 0 || isNaN(price) || price < 0) {
-        showToast('Please enter valid medicine details');
-        return;
-      }
-
-      item.barcode = document.getElementById('editBarcode').value.trim();
-      item.name = name;
-      item.qty = qty;
-      item.price = price;
-      item.expiry = document.getElementById('editExpiry').value || '';
-
-      closeEditModal();
-      persistLocal(true);
-      triggerAutoPush();
-      showToast('Medicine updated');
-    }
-
-    function deleteEditItem() {
-      const id = document.getElementById('editItemId').value;
-      storeData.items = storeData.items.filter(it => it.id !== id);
-      closeEditModal();
-      persistLocal(true);
-      triggerAutoPush();
-      showToast('Medicine removed');
-    }
-
-    // =========================================================================
-    // DAILY LOG
-    // =========================================================================
-    function renderDailyLog() {
-      const container = document.getElementById('dailyLogContainer');
-      const todayStr = new Date().toDateString();
-      const todaySales = storeData.sales.filter(s => new Date(s.timestamp).toDateString() === todayStr);
-
-      if (todaySales.length === 0) {
-        container.innerHTML = `<p class="text-sm text-slate-500 text-center py-8">No sales recorded today.</p>`;
-        return;
-      }
-
-      container.innerHTML = todaySales.map(s => {
-        const d = new Date(s.timestamp);
-        const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        return `
-          <div class="py-3 flex items-center justify-between gap-3">
-            <div>
-              <p class="font-bold text-sm text-[#16241d]">${escapeHtml(s.name)}</p>
-              <p class="text-xs text-slate-500 mt-0.5">${timeStr} • Qty: ${s.qty} × Rs ${s.unitPrice}</p>
-            </div>
-            <span class="font-extrabold text-sm text-[#0f5c3b]">Rs ${Math.round(s.total).toLocaleString()}</span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderAllViews() {
-      renderDashboard();
-      handleOutSearch();
-      renderInventoryList();
+      filterOutMedicines(false);
+      renderInventory();
       renderDailyLog();
     }
 
-    // =========================================================================
-    // AUTOMATIC BACKGROUND CLOUD SYNC (NO MANUAL 'PULL LATEST DATA' NEEDED)
-    // =========================================================================
-    function setSyncPill(text) {
-      document.getElementById('pillSync').textContent = text;
+    async function saveAndSyncNow() {
+      cfg.key = (document.getElementById('storeKey').value || 'zareef-medical-store').trim();
+      cfg.url = (document.getElementById('syncUrl').value || '').trim();
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      closeSync();
+      showToast('Auto-Sync Link Saved');
+      await pullAutoSync();
+      await pushAutoSync();
     }
 
-    function updateNetworkPill() {
-      const online = navigator.onLine;
-      document.getElementById('netText').textContent = online ? 'Online' : 'Offline';
-      const dot = document.getElementById('netDot');
-      dot.className = online ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-amber-400';
-      if (!online) {
-        setSyncPill('Offline Mode');
-      } else if (syncConfig.url) {
-        setSyncPill('Auto-Synced');
-      }
-    }
-
-    window.addEventListener('online', () => {
-      updateNetworkPill();
-      if (pendingPush) {
-        triggerAutoPush();
-      } else {
-        autoPullFromCloud();
-      }
-    });
-    window.addEventListener('offline', updateNetworkPill);
-
-    async function autoPullFromCloud() {
-      if (!syncConfig.url || !navigator.onLine || isSyncing) return;
+    async function pullAutoSync() {
+      if (!cfg.url || !navigator.onLine || isSyncing) return;
       isSyncing = true;
       try {
-        const sep = syncConfig.url.includes('?') ? '&' : '?';
-        const endpoint = `${syncConfig.url}${sep}key=${encodeURIComponent(syncConfig.key || 'zareef-medical-store')}&t=${Date.now()}`;
-        const res = await fetch(endpoint, { method: 'GET' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const res = await fetch(`${cfg.url}?key=${encodeURIComponent(cfg.key)}&_t=${Date.now()}`);
         const remote = await res.json();
-
-        if (remote && Array.isArray(remote.items)) {
-          const remoteTs = Number(remote.updatedAt) || 0;
-          const localTs = Number(storeData.updatedAt) || 0;
-
-          if (remoteTs > localTs) {
-            storeData = {
-              items: remote.items,
-              sales: Array.isArray(remote.sales) ? remote.sales : [],
-              updatedAt: remoteTs
-            };
-            persistLocal(false);
-          } else if (localTs > remoteTs && (storeData.items.length > 0 || storeData.sales.length > 0)) {
-            // Local has newer changes that haven't reached cloud yet
-            isSyncing = false;
-            await triggerAutoPush();
-            return;
-          }
+        const remoteData = remote && remote.data ? remote.data : remote;
+        if (remoteData && Array.isArray(remoteData.items) && (remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
+          state = remoteData;
+          saveLocal();
         }
-        setSyncPill('Auto-Synced');
-      } catch (err) {
-        setSyncPill(navigator.onLine ? 'Sync Retrying...' : 'Offline Mode');
+        document.getElementById('syncBadge').textContent = 'Synced';
+      } catch (e) {
+        document.getElementById('syncBadge').textContent = 'Sync Pending';
       } finally {
         isSyncing = false;
       }
     }
 
-    async function triggerAutoPush() {
-      if (!syncConfig.url) return;
-      if (!navigator.onLine) {
-        pendingPush = true;
-        setSyncPill('Offline (Queued)');
-        return;
-      }
-      isSyncing = true;
-      setSyncPill('Syncing...');
+    async function pushAutoSync() {
+      if (!cfg.url || !navigator.onLine) return;
       try {
-        await fetch(syncConfig.url, {
+        await fetch(cfg.url, {
           method: 'POST',
           mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            key: syncConfig.key || 'zareef-medical-store',
-            data: storeData
-          })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: cfg.key, data: state })
         });
-        pendingPush = false;
-        setSyncPill('Auto-Synced');
-      } catch (err) {
-        pendingPush = true;
-        setSyncPill('Sync Retrying...');
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    // =========================================================================
-    // SYNC & EXPORT MODAL ACTIONS
-    // =========================================================================
-    function openSyncModal() {
-      document.getElementById('cfgStoreKey').value = syncConfig.key || 'zareef-medical-store';
-      document.getElementById('cfgEndpointUrl').value = syncConfig.url || '';
-      document.getElementById('syncModal').classList.remove('hidden');
-      document.getElementById('syncModal').classList.add('flex');
-    }
-
-    function closeSyncModal() {
-      document.getElementById('syncModal').classList.add('hidden');
-      document.getElementById('syncModal').classList.remove('flex');
-      document.getElementById('rawExportBox').classList.add('hidden');
-    }
-
-    async function saveSyncConfig() {
-      const keyVal = (document.getElementById('cfgStoreKey').value || 'zareef-medical-store').trim();
-      const urlVal = (document.getElementById('cfgEndpointUrl').value || '').trim();
-
-      syncConfig.key = keyVal || 'zareef-medical-store';
-      syncConfig.url = urlVal;
-
-      try {
-        localStorage.setItem(STORAGE_CFG_KEY, JSON.stringify(syncConfig));
-      } catch (e) {}
-
-      closeSyncModal();
-
-      if (!syncConfig.url) {
-        showToast('Saved locally (No cloud link set)');
-        return;
-      }
-
-      showToast('Link saved — Auto-syncing devices...');
-      await autoPullFromCloud();
-      if (storeData.items.length > 0 || storeData.sales.length > 0) {
-        await triggerAutoPush();
-      }
-    }
-
-    // Backup & Export helpers
-    function exportFullJson() {
-      const blob = new Blob([JSON.stringify(storeData, null, 2)], { type: 'application/json' });
-      downloadBlob(blob, `zareef-medical-backup-${new Date().toISOString().slice(0, 10)}.json`);
-      showToast('Full backup (.json) downloaded');
-    }
-
-    function exportInventoryCsv() {
-      const headers = ['ID', 'Barcode', 'Medicine Name', 'Stock Qty', 'Unit Price', 'Expiry Date'];
-      const rows = storeData.items.map(it => [
-        it.id,
-        `"${(it.barcode || '').replace(/"/g, '""')}"`,
-        `"${(it.name || '').replace(/"/g, '""')}"`,
-        it.qty,
-        it.price,
-        it.expiry || ''
-      ]);
-      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      downloadBlob(blob, `zareef-inventory-${new Date().toISOString().slice(0, 10)}.csv`);
-      showToast('Inventory sheet (.csv) downloaded');
-    }
-
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function toggleRawExportText() {
-      const box = document.getElementById('rawExportBox');
-      const area = document.getElementById('rawExportTextarea');
-      area.value = JSON.stringify(storeData);
-      box.classList.toggle('hidden');
-    }
-
-    function copyRawExportText() {
-      const area = document.getElementById('rawExportTextarea');
-      area.select();
-      area.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Backup JSON copied to clipboard');
+        document.getElementById('syncBadge').textContent = 'Synced';
       } catch (e) {
-        showToast('Select text manually to copy');
+        document.getElementById('syncBadge').textContent = 'Sync Pending';
       }
     }
 
-    function importBackupJson(event) {
-      const file = event.target.files && event.target.files[0];
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zareef-store-backup-${Date.now()}.json`;
+      a.click();
+    }
+
+    function exportCsv() {
+      const rows = [['Name', 'Barcode', 'Quantity', 'Price', 'Expiry']];
+      state.items.forEach(it => rows.push([it.name, it.barcode || '', it.qty, it.price || 0, it.expiry || 'No Expiry']));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zareef-inventory-${Date.now()}.csv`;
+      a.click();
+    }
+
+    function importJson(ev) {
+      const file = ev.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = () => {
         try {
-          const imported = JSON.parse(e.target.result);
-          if (!imported || !Array.isArray(imported.items)) {
-            showToast('Invalid backup file format');
-            return;
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.items)) {
+            state = parsed;
+            state.updatedAt = Date.now();
+            saveLocal();
+            pushAutoSync();
+            closeSync();
+            showToast('Backup Restored');
           }
-          storeData = {
-            items: imported.items,
-            sales: Array.isArray(imported.sales) ? imported.sales : [],
-            updatedAt: Date.now()
-          };
-          persistLocal(true);
-          triggerAutoPush();
-          closeSyncModal();
-          showToast('Backup restored & synced');
-        } catch (err) {
-          showToast('Could not read JSON file');
+        } catch (e) {
+          showToast('Invalid JSON file');
         }
       };
       reader.readAsText(file);
-      event.target.value = '';
     }
 
-    function handleClearLocalData() {
-      const btn = document.getElementById('clearLocalBtn');
-      if (!clearConfirmArmed) {
-        clearConfirmArmed = true;
-        btn.textContent = 'Tap Again to Confirm Clear All Local Data';
-        btn.classList.add('bg-rose-600', 'text-white');
-        btn.classList.remove('bg-rose-50', 'text-rose-700');
-        clearTimeout(clearConfirmTimer);
-        clearConfirmTimer = setTimeout(() => {
-          clearConfirmArmed = false;
-          btn.textContent = 'Clear All Local Data';
-          btn.classList.remove('bg-rose-600', 'text-white');
-          btn.classList.add('bg-rose-50', 'text-rose-700');
-        }, 4000);
-        return;
-      }
-
-      clearConfirmArmed = false;
-      clearTimeout(clearConfirmTimer);
-      btn.textContent = 'Clear All Local Data';
-      btn.classList.remove('bg-rose-600', 'text-white');
-      btn.classList.add('bg-rose-50', 'text-rose-700');
-
-      storeData = { items: [], sales: [], updatedAt: Date.now() };
-      persistLocal(true);
-      closeSyncModal();
-      showToast('Local data cleared');
+    function clearAllLocal() {
+      if (!confirm('Clear all local store data on this phone?')) return;
+      state = { items: [], sales: [], updatedAt: 0 };
+      saveLocal();
+      closeSync();
+      showToast('Local Data Cleared');
     }
 
-    // =========================================================================
-    // CAMERA BARCODE SCANNER (Native BarcodeDetector API + Graceful Fallback)
-    // =========================================================================
-    async function openScanner(target) {
-      scannerTarget = target;
-      const modal = document.getElementById('scannerModal');
-      const video = document.getElementById('scannerVideo');
-      const hint = document.getElementById('scannerHint');
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        hint.textContent = 'Camera access not supported on this browser. You can use a hardware scanner or type directly.';
-        return;
-      }
-
-      try {
-        scannerStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }
-        });
-        video.srcObject = scannerStream;
-        await video.play();
-
-        if ('BarcodeDetector' in window) {
-          const detector = new BarcodeDetector({
-            formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code']
-          });
-          scannerInterval = setInterval(async () => {
-            try {
-              const codes = await detector.detect(video);
-              if (codes && codes.length > 0 && codes[0].rawValue) {
-                const scannedCode = codes[0].rawValue.trim();
-                closeScanner();
-                applyScannedBarcode(scannedCode);
-              }
-            } catch (e) {}
-          }, 350);
-        } else {
-          hint.textContent = 'Live camera opened. If auto-detect is unavailable on this browser, type or scan with a handheld scanner.';
-        }
-      } catch (err) {
-        hint.textContent = 'Camera permission denied. Please allow camera access or type the barcode.';
-      }
-    }
-
-    function closeScanner() {
-      clearInterval(scannerInterval);
-      scannerInterval = null;
-      if (scannerStream) {
-        scannerStream.getTracks().forEach(t => t.stop());
-        scannerStream = null;
-      }
-      const modal = document.getElementById('scannerModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function applyScannedBarcode(code) {
-      showToast(`Scanned: ${code}`);
-      if (scannerTarget === 'out') {
-        const input = document.getElementById('outSearchInput');
-        input.value = code;
-        handleOutSearch();
-        const qty = document.getElementById('outQuantity');
-        if (!qty.value) qty.value = '1';
-        updateOutLineTotal();
-      } else if (scannerTarget === 'in') {
-        const input = document.getElementById('inBarcode');
-        input.value = code;
-        prefillExistingByBarcode();
-      } else if (scannerTarget === 'inv') {
-        const input = document.getElementById('invSearchInput');
-        input.value = code;
-        renderInventoryList();
-      }
-    }
-
-    // =========================================================================
-    // SECURITY HELPER
-    // =========================================================================
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    // =========================================================================
-    // INITIALIZATION
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadFromLocalStorage();
-      updateNetworkPill();
-      updateSavedClock();
-      renderAllViews();
-
-      // Initial pull and automatic background sync every 8 seconds
-      autoPullFromCloud();
-      setInterval(autoPullFromCloud, 8000);
+    window.addEventListener('online', () => {
+      document.getElementById('netBadge').textContent = 'Online';
+      pullAutoSync();
     });
+    window.addEventListener('offline', () => {
+      document.getElementById('netBadge').textContent = 'Offline';
+    });
+
+    document.getElementById('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
+    updateTimeBadge();
+    renderAll();
+    pullAutoSync();
+    setInterval(pullAutoSync, 8000);
   </script>
 </body>
 </html>
