@@ -114,6 +114,29 @@
     }
     .scan-row input { margin-bottom: 0; flex: 1; }
     .field-gap { margin-bottom: 12px; }
+    .helper-note {
+      font-size: 12px;
+      color: var(--green-dark);
+      background: #eef6f1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin: -4px 0 12px;
+    }
+    .month-summary {
+      background: #eef6f1;
+      border: 1px solid #cde0d4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
     input, select {
       width: 100%;
@@ -309,23 +332,29 @@
       </div>
       <input type="hidden" id="inCategory" value="Tablet" />
 
-      <label>Barcode (Optional)</label>
+      <label>QR / DataMatrix / Barcode (Auto-fills Expiry & Price if in code)</label>
       <div class="scan-row field-gap">
-        <input type="text" id="inBarcode" placeholder="Scan with camera or type barcode" />
+        <input type="text" id="inBarcode" placeholder="Scan QR/barcode or paste/type..." oninput="parseScannedCodeToStockIn(this.value)" />
         <button type="button" class="btn btn-cam" onclick="startCameraScan('inBarcode')">Camera Scan</button>
       </div>
 
       <label id="inNameLabel">Tablet Name</label>
       <input type="text" id="inName" placeholder="e.g. Panadol 500mg" />
 
-      <label id="inQtyLabel">Tablet Quantity</label>
-      <input type="number" id="inQty" min="1" placeholder="Enter quantity" />
+      <label id="inQtyLabel">Tablet Quantity (Total Tablets in Box/Pack)</label>
+      <input type="number" id="inQty" min="1" placeholder="e.g. 30" oninput="updateUnitPreview()" />
 
-      <label>Retail Price (Per Unit)</label>
-      <input type="number" id="inPrice" min="0" step="0.01" placeholder="Enter price" />
+      <div id="tabletPackBox">
+        <label>Tablets Per Box / Dabba (For Loose Tablet Rate)</label>
+        <input type="number" id="inPackSize" min="1" placeholder="e.g. 30 (if 1 dabba = 30 tablets)" oninput="updateUnitPreview()" />
+      </div>
+
+      <label id="inPriceLabel">Full Box / Item Price (Rs.)</label>
+      <input type="number" id="inPrice" min="0" step="0.01" placeholder="e.g. 300 (full dabba rate)" oninput="updateUnitPreview()" />
+      <div class="helper-note" id="unitRatePreview">Per-unit rate auto-calculates for loose tablet sales.</div>
 
       <label>Expiry (Type MM/YYYY or DD/MM/YYYY)</label>
-      <input type="text" id="inExpiry" placeholder="e.g. 08/2027 or 15/08/2027" />
+      <input type="text" id="inExpiry" placeholder="e.g. 07/2028 or 15/08/2027" />
       <label class="check-row">
         <input type="checkbox" id="noExpiryCheck" onchange="toggleNoExpiry()" />
         No Expiry (بغیر ایکسپائری کے شامل کریں)
@@ -348,17 +377,26 @@
         <button type="button" class="cat-btn" data-cat="Lotion / Shampoo" onclick="setOutCategory('Lotion / Shampoo')">Lotion / Shampoo</button>
       </div>
 
-      <label>Search Name or Scan Barcode</label>
+      <label>Search Name or Scan QR / Barcode</label>
       <div class="scan-row field-gap">
-        <input type="text" id="outSearch" placeholder="Type name or scan barcode..." oninput="filterOutMedicines(true)" />
+        <input type="text" id="outSearch" placeholder="Type name or scan QR/barcode..." oninput="filterOutMedicines(true)" />
         <button type="button" class="btn btn-cam" onclick="startCameraScan('outSearch')">Camera Scan</button>
       </div>
 
       <label>Select Medicine</label>
-      <select id="outSelect"></select>
+      <select id="outSelect" onchange="updateSaleAmountPreview()"></select>
+
+      <div id="saleModeBox">
+        <label>Sell As (Loose Tablet or Full Box)</label>
+        <select id="outSellMode" onchange="updateSaleAmountPreview()">
+          <option value="loose">Loose Tablet (کھلی گولی — per tablet rate)</option>
+          <option value="box">Full Box / Pack (پورا ڈبہ)</option>
+        </select>
+      </div>
 
       <label>Quantity to Dispense</label>
-      <input type="number" id="outQty" min="1" placeholder="Enter quantity" />
+      <input type="number" id="outQty" min="1" placeholder="Enter quantity (e.g. 1 or 10)" oninput="updateSaleAmountPreview()" />
+      <div class="helper-note" id="saleAmountPreview">Sale Amount: Rs. 0</div>
 
       <button class="btn btn-green" onclick="recordSale()">Record Sale</button>
     </div>
@@ -378,9 +416,15 @@
       <div id="invList"></div>
     </div>
 
-    <!-- DAILY LOG -->
+    <!-- MONTHLY / DAILY SALES LOG -->
     <div class="card hidden" id="secLog">
-      <h2>Daily Sales Log</h2>
+      <h2>Monthly & Daily Sales Record</h2>
+      <label>Select Month (مہینے کا ریکارڈ — خود بخود ڈیلیٹ نہیں ہوتا)</label>
+      <input type="month" id="logMonth" onchange="renderMonthlyLog()" />
+      <div class="month-summary" id="monthSummary">
+        <span id="monthCountText">Entries: 0</span>
+        <span id="monthTotalText">Monthly Total: Rs. 0</span>
+      </div>
       <div id="logList"></div>
     </div>
   </div>
@@ -392,15 +436,15 @@
     <button class="nav-btn" id="navLog" onclick="showTab('Log')">Daily Log</button>
   </nav>
 
-  <!-- CAMERA BARCODE SCANNER MODAL -->
+  <!-- CAMERA BARCODE / QR SCANNER MODAL -->
   <div class="modal" id="camModal">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="margin:0;">Scan Barcode with Camera</h2>
+        <h2 style="margin:0;">Scan QR / Barcode with Camera</h2>
         <button class="btn btn-light" onclick="stopCameraScan()">Close</button>
       </div>
       <video id="camVideo" playsinline autoplay muted></video>
-      <p id="camStatus" style="font-size:13px;color:#5b6e64;margin:8px 0 0;">Point camera at barcode...</p>
+      <p id="camStatus" style="font-size:13px;color:#5b6e64;margin:8px 0 0;">Point camera at QR or barcode...</p>
     </div>
   </div>
 
@@ -453,8 +497,23 @@
     document.getElementById('storeKey').value = cfg.key || 'zareef-medical-store';
     document.getElementById('syncUrl').value = cfg.url || '';
 
+    function getCurrentMonthValue() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    const monthInp = document.getElementById('logMonth');
+    if (monthInp && !monthInp.value) {
+      monthInp.value = getCurrentMonthValue();
+    }
+
     function normText(v) {
       return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function formatMoney(n) {
+      const val = Number(n) || 0;
+      return Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/\.?0+$/, '');
     }
 
     function showToast(msg) {
@@ -484,6 +543,9 @@
         document.getElementById('sec' + t).classList.toggle('hidden', t !== name);
         document.getElementById('nav' + t).classList.toggle('active', t === name);
       });
+      if (name === 'Log' && monthInp && !monthInp.value) {
+        monthInp.value = getCurrentMonthValue();
+      }
       renderAll();
     }
 
@@ -492,8 +554,36 @@
       document.querySelectorAll('#inCatBar .cat-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.cat === cat);
       });
+      const isTab = cat === 'Tablet';
       document.getElementById('inNameLabel').textContent = `${cat} Name`;
-      document.getElementById('inQtyLabel').textContent = `${cat} Quantity`;
+      document.getElementById('inQtyLabel').textContent = isTab
+        ? 'Tablet Quantity (Total Tablets)'
+        : `${cat} Quantity`;
+      document.getElementById('tabletPackBox').classList.toggle('hidden', !isTab);
+      document.getElementById('inPriceLabel').textContent = isTab
+        ? 'Full Box / Dabba Price (Rs.)'
+        : `${cat} Price (Per Unit, Rs.)`;
+      updateUnitPreview();
+    }
+
+    function updateUnitPreview() {
+      const cat = document.getElementById('inCategory').value || 'Tablet';
+      const qty = parseInt(document.getElementById('inQty').value, 10) || 0;
+      const pack = parseInt(document.getElementById('inPackSize').value, 10) || 0;
+      const boxPrice = parseFloat(document.getElementById('inPrice').value || '0') || 0;
+      const note = document.getElementById('unitRatePreview');
+
+      if (cat === 'Tablet') {
+        const divisor = pack > 0 ? pack : qty;
+        if (boxPrice > 0 && divisor > 0) {
+          const perTab = boxPrice / divisor;
+          note.textContent = `Box: Rs.${formatMoney(boxPrice)} ÷ ${divisor} tablets = Rs.${formatMoney(perTab)} per loose tablet`;
+        } else {
+          note.textContent = 'Enter Dabba price & Tablets per box (e.g. 300 & 30) to auto-calc per-tablet rate.';
+        }
+      } else {
+        note.textContent = `Unit Price: Rs.${formatMoney(boxPrice)} per ${cat.toLowerCase()}`;
+      }
     }
 
     function setOutCategory(cat) {
@@ -520,6 +610,58 @@
       const inp = document.getElementById('inExpiry');
       inp.disabled = cb.checked;
       if (cb.checked) inp.value = '';
+    }
+
+    function parseScannedCodeToStockIn(rawVal) {
+      const raw = String(rawVal || '').trim();
+      if (!raw) return;
+
+      const gtinMatch = raw.match(/GTIN[:\s\-]*([0-9]{8,14})/i);
+      const expMatch = raw.match(/EXP(?:IRY)?[:\s\-]*([0-9]{1,2}[\/\-][0-9]{2,4}|[0-9]{4}[\/\-][0-9]{1,2})/i);
+      const mrpMatch = raw.match(/(?:MRP|PRICE|RS)[:\s\.\-]*([0-9]+(?:\.[0-9]{1,2})?)/i);
+      const nameMatch = raw.match(/(?:NAME|ITEM|MED)[:\s\-]*([^\r\n|;]+)/i);
+
+      if (gtinMatch && raw.length > gtinMatch[0].length + 4) {
+        const inpCode = document.getElementById('inBarcode');
+        if (inpCode && inpCode.value !== gtinMatch[1]) {
+          inpCode.value = gtinMatch[1];
+        }
+      }
+
+      if (expMatch) {
+        let expStr = expMatch[1].trim();
+        const m2 = expStr.match(/^([0-9]{1,2})[\/\-]([0-9]{2})$/);
+        if (m2) expStr = `${m2[1]}/20${m2[2]}`;
+        const expInp = document.getElementById('inExpiry');
+        const noExpCb = document.getElementById('noExpiryCheck');
+        if (noExpCb) noExpCb.checked = false;
+        if (expInp) {
+          expInp.disabled = false;
+          if (!expInp.value) expInp.value = expStr;
+        }
+      }
+
+      if (mrpMatch) {
+        const priceInp = document.getElementById('inPrice');
+        if (priceInp && !priceInp.value) {
+          priceInp.value = mrpMatch[1];
+          updateUnitPreview();
+        }
+      }
+
+      const codeToCheck = normText((gtinMatch ? gtinMatch[1] : raw).split(/\r?\n/)[0]);
+      const nameInp = document.getElementById('inName');
+      if (nameInp && !nameInp.value) {
+        if (nameMatch) {
+          nameInp.value = nameMatch[1].trim();
+        } else if (codeToCheck) {
+          const found = state.items.find(it => normText(it.barcode) === codeToCheck);
+          if (found) {
+            nameInp.value = found.name;
+            setInCategory(found.category || 'Tablet');
+          }
+        }
+      }
     }
 
     function parseExpiryTimestamp(expStr) {
@@ -581,9 +723,9 @@
 
         if ('BarcodeDetector' in window) {
           const detector = new BarcodeDetector({
-            formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'qr_code']
+            formats: ['qr_code', 'data_matrix', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e']
           });
-          statusEl.textContent = 'Scanning barcode...';
+          statusEl.textContent = 'Scanning QR / barcode...';
 
           const scanFrame = async () => {
             if (!camStream) return;
@@ -594,9 +736,13 @@
                 const inp = document.getElementById(camTargetInputId);
                 if (inp) {
                   inp.value = codeVal;
-                  inp.dispatchEvent(new Event('input'));
+                  if (camTargetInputId === 'inBarcode') {
+                    parseScannedCodeToStockIn(codeVal);
+                  } else {
+                    inp.dispatchEvent(new Event('input'));
+                  }
                 }
-                showToast(`Scanned: ${codeVal}`);
+                showToast('Scanned successfully');
                 stopCameraScan();
                 return;
               }
@@ -605,7 +751,7 @@
           };
           camLoopId = requestAnimationFrame(scanFrame);
         } else {
-          statusEl.textContent = 'Camera open. BarcodeDetector not supported in this browser; type or use hardware scanner.';
+          statusEl.textContent = 'Camera open. Type/paste code or use scanner.';
         }
       } catch (err) {
         statusEl.textContent = 'Camera permission denied or unavailable.';
@@ -631,13 +777,24 @@
       const barcode = document.getElementById('inBarcode').value.trim().replace(/\s+/g, '');
       const name = document.getElementById('inName').value.trim().replace(/\s+/g, ' ');
       const qty = parseInt(document.getElementById('inQty').value, 10);
-      const price = parseFloat(document.getElementById('inPrice').value || '0');
+      const packInput = parseInt(document.getElementById('inPackSize').value, 10);
+      const boxOrUnitPrice = parseFloat(document.getElementById('inPrice').value || '0') || 0;
       const noExp = document.getElementById('noExpiryCheck').checked;
       const rawExp = document.getElementById('inExpiry').value.trim();
       const expiry = noExp ? 'No Expiry' : (rawExp || 'No Expiry');
 
       if (!name) return showToast(`Enter ${category.toLowerCase()} name`);
       if (!qty || qty <= 0) return showToast('Enter valid quantity');
+
+      const packSize = category === 'Tablet'
+        ? (packInput > 0 ? packInput : qty)
+        : 1;
+      const unitPrice = category === 'Tablet'
+        ? (boxOrUnitPrice > 0 ? boxOrUnitPrice / packSize : 0)
+        : boxOrUnitPrice;
+      const boxPrice = category === 'Tablet'
+        ? (boxOrUnitPrice > 0 ? boxOrUnitPrice : unitPrice * packSize)
+        : boxOrUnitPrice;
 
       const nCode = normText(barcode);
       const nName = normText(name);
@@ -654,7 +811,14 @@
 
       if (existing) {
         existing.qty = (parseInt(existing.qty, 10) || 0) + qty;
-        if (price > 0) existing.price = price;
+        if (category === 'Tablet') {
+          existing.packSize = packSize;
+          if (boxPrice > 0) existing.boxPrice = boxPrice;
+          if (unitPrice > 0) existing.unitPrice = unitPrice;
+        } else if (boxOrUnitPrice > 0) {
+          existing.unitPrice = boxOrUnitPrice;
+          existing.boxPrice = boxOrUnitPrice;
+        }
         if (barcode) existing.barcode = barcode;
         if (rawExp || noExp) existing.expiry = expiry;
         showToast(`${existing.name} quantity increased (+${qty})`);
@@ -665,7 +829,9 @@
           barcode,
           name,
           qty,
-          price: isNaN(price) ? 0 : price,
+          packSize,
+          boxPrice,
+          unitPrice,
           expiry
         });
         showToast(`${category} added to stock`);
@@ -678,10 +844,12 @@
       document.getElementById('inBarcode').value = '';
       document.getElementById('inName').value = '';
       document.getElementById('inQty').value = '';
+      document.getElementById('inPackSize').value = '';
       document.getElementById('inPrice').value = '';
       document.getElementById('inExpiry').value = '';
       document.getElementById('inExpiry').disabled = false;
       document.getElementById('noExpiryCheck').checked = false;
+      updateUnitPreview();
     }
 
     function removeStockItem(itemId) {
@@ -693,6 +861,54 @@
       saveLocal();
       pushAutoSync();
       showToast(`${target.name} removed`);
+    }
+
+    function getItemUnitPrice(it) {
+      if (typeof it.unitPrice === 'number' && it.unitPrice > 0) return it.unitPrice;
+      if (typeof it.boxPrice === 'number' && it.boxPrice > 0) {
+        const p = parseInt(it.packSize, 10) || 1;
+        return (it.category === 'Tablet' && p > 0) ? (it.boxPrice / p) : it.boxPrice;
+      }
+      return Number(it.price) || 0;
+    }
+
+    function getItemBoxPrice(it) {
+      const u = getItemUnitPrice(it);
+      if (typeof it.boxPrice === 'number' && it.boxPrice > 0) return it.boxPrice;
+      const p = parseInt(it.packSize, 10) || 1;
+      return (it.category === 'Tablet') ? (u * p) : u;
+    }
+
+    function updateSaleAmountPreview() {
+      const id = document.getElementById('outSelect').value;
+      const qty = parseInt(document.getElementById('outQty').value, 10) || 0;
+      const mode = document.getElementById('outSellMode').value;
+      const item = state.items.find(it => it.id === id);
+      const box = document.getElementById('saleModeBox');
+      const preview = document.getElementById('saleAmountPreview');
+
+      if (!item) {
+        box.classList.add('hidden');
+        preview.textContent = 'Sale Amount: Rs. 0';
+        return;
+      }
+
+      const isTab = (item.category || 'Tablet') === 'Tablet';
+      box.classList.toggle('hidden', !isTab);
+
+      const packSize = parseInt(item.packSize, 10) || 1;
+      const unitPrice = getItemUnitPrice(item);
+      const boxPrice = getItemBoxPrice(item);
+
+      const unitsToDeduct = (isTab && mode === 'box') ? (qty * packSize) : qty;
+      const rateUsed = (isTab && mode === 'box') ? boxPrice : unitPrice;
+      const totalAmt = qty * rateUsed;
+
+      if (isTab) {
+        preview.textContent = `Sale Amount: Rs. ${formatMoney(totalAmt)} (Loose rate: Rs.${formatMoney(unitPrice)}/tab • Deducts: ${unitsToDeduct} tab)`;
+      } else {
+        preview.textContent = `Sale Amount: Rs. ${formatMoney(totalAmt)} (Rate: Rs.${formatMoney(unitPrice)} each)`;
+      }
     }
 
     function filterOutMedicines(autoSelectFirst = false) {
@@ -715,13 +931,18 @@
 
       if (!matches.length) {
         sel.innerHTML = '<option value="">No medicines available</option>';
+        updateSaleAmountPreview();
         return;
       }
 
       sel.innerHTML = matches.map(it => {
         const cat = it.category || 'Tablet';
+        const uPrice = getItemUnitPrice(it);
         const expText = it.expiry && it.expiry !== 'No Expiry' ? ` | Exp: ${it.expiry}` : '';
-        return `<option value="${it.id}">[${cat}] ${it.name} — Qty: ${it.qty} | Rs.${it.price || 0}${expText}</option>`;
+        const rateLabel = cat === 'Tablet'
+          ? `Rs.${formatMoney(uPrice)}/tab`
+          : `Rs.${formatMoney(uPrice)}`;
+        return `<option value="${it.id}">[${cat}] ${it.name} — Qty: ${it.qty} | ${rateLabel}${expText}</option>`;
       }).join('');
 
       if (autoSelectFirst) {
@@ -731,26 +952,39 @@
         );
         sel.value = exact ? exact.id : matches[0].id;
       }
+      updateSaleAmountPreview();
     }
 
     function recordSale() {
       const id = document.getElementById('outSelect').value;
       const qty = parseInt(document.getElementById('outQty').value, 10);
+      const mode = document.getElementById('outSellMode').value;
       const item = state.items.find(it => it.id === id);
 
       if (!item) return showToast('No medicine selected');
       if (!qty || qty <= 0) return showToast('Enter valid quantity');
-      if (qty > item.qty) return showToast(`Only ${item.qty} in stock`);
 
-      // Reduce quantity; keep item in state.items even when qty reaches 0 so it stays visible in red/underlined
-      item.qty = Math.max(0, (parseInt(item.qty, 10) || 0) - qty);
-      const amount = qty * (item.price || 0);
+      const isTab = (item.category || 'Tablet') === 'Tablet';
+      const packSize = parseInt(item.packSize, 10) || 1;
+      const unitPrice = getItemUnitPrice(item);
+      const boxPrice = getItemBoxPrice(item);
+
+      const unitsToDeduct = (isTab && mode === 'box') ? (qty * packSize) : qty;
+      const rateUsed = (isTab && mode === 'box') ? boxPrice : unitPrice;
+      const amount = qty * rateUsed;
+
+      if (unitsToDeduct > item.qty) {
+        return showToast(`Only ${item.qty} in stock (needed ${unitsToDeduct})`);
+      }
+
+      item.qty = Math.max(0, (parseInt(item.qty, 10) || 0) - unitsToDeduct);
       state.sales.unshift({
         id: String(Date.now()),
         category: item.category || 'Tablet',
         name: item.name,
         qty,
-        price: item.price || 0,
+        unitsDeducted: unitsToDeduct,
+        sellMode: isTab ? mode : 'unit',
         amount,
         at: Date.now()
       });
@@ -762,20 +996,26 @@
       document.getElementById('outQty').value = '';
       document.getElementById('outSearch').value = '';
       filterOutMedicines(false);
-      showToast(item.qty === 0 ? `${item.name} sold out (Qty: 0)` : 'Sale Recorded');
+      showToast(item.qty === 0 ? `${item.name} sold out (Qty: 0)` : `Sale Recorded (Rs.${formatMoney(amount)})`);
     }
 
     function renderInventoryItemRow(it) {
+      const cat = it.category || 'Tablet';
       const qtyNum = parseInt(it.qty, 10) || 0;
       const isZero = qtyNum <= 0;
       const expLabel = it.expiry && it.expiry !== 'No Expiry' ? `Exp: ${it.expiry}` : 'No Expiry';
+      const uPrice = getItemUnitPrice(it);
+      const bPrice = getItemBoxPrice(it);
+      const priceText = cat === 'Tablet'
+        ? `Rs.${formatMoney(uPrice)}/tab (Box Rs.${formatMoney(bPrice)})`
+        : `Rs.${formatMoney(uPrice)}`;
       const pillClass = isZero ? 'pill zero' : (qtyNum <= 5 ? 'pill warn' : 'pill');
       const qtyText = isZero ? 'Qty: 0 (Out of Stock)' : `Qty: ${qtyNum}`;
       return `
         <div class="item-row ${isZero ? 'zero-stock' : ''}">
           <div>
             <div class="item-title">${it.name}</div>
-            <div class="item-meta">Barcode: ${it.barcode || '-'} • Rs.${it.price || 0} • ${expLabel}</div>
+            <div class="item-meta">Barcode: ${it.barcode || '-'} • ${priceText} • ${expLabel}</div>
           </div>
           <div class="row-actions">
             <span class="${pillClass}">${qtyText}</span>
@@ -801,7 +1041,6 @@
         return;
       }
 
-      // Group by function/category in order, and sort items A-Z inside each function
       const orderedCats = invCategory === 'All'
         ? [...CATEGORIES, ...new Set(filtered.map(it => it.category || 'Tablet').filter(c => !CATEGORIES.includes(c)))]
         : [invCategory];
@@ -825,25 +1064,42 @@
       box.innerHTML = html || '<p style="color:#5b6e64;">No medicines found.</p>';
     }
 
-    function renderDailyLog() {
-      const today = new Date().toDateString();
-      const todays = state.sales.filter(s => new Date(s.at).toDateString() === today);
+    function getSaleMonthKey(at) {
+      const d = new Date(at);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function renderMonthlyLog() {
+      const selectedMonth = (document.getElementById('logMonth')?.value || '').trim();
+      const salesList = Array.isArray(state.sales) ? state.sales : [];
+      const monthSales = selectedMonth
+        ? salesList.filter(s => getSaleMonthKey(s.at) === selectedMonth)
+        : salesList;
+
+      const monthTotalAmt = monthSales.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+      document.getElementById('monthCountText').textContent = `Month Entries: ${monthSales.length}`;
+      document.getElementById('monthTotalText').textContent = `Monthly Total: Rs. ${formatMoney(monthTotalAmt)}`;
+
       const box = document.getElementById('logList');
-      if (!todays.length) {
-        box.innerHTML = '<p style="color:#5b6e64;">No sales recorded today.</p>';
+      if (!monthSales.length) {
+        box.innerHTML = '<p style="color:#5b6e64;">No sales recorded for this month.</p>';
         return;
       }
-      box.innerHTML = todays.map(s => {
+
+      box.innerHTML = monthSales.map(s => {
         const d = new Date(s.at);
-        const timeStr = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         const cat = s.category || 'Tablet';
+        const modeTag = (cat === 'Tablet' && s.sellMode === 'box') ? 'box' : (cat === 'Tablet' ? 'loose tab' : 'unit');
         return `
           <div class="item-row">
             <div>
-              <div class="item-title">[${cat}] ${s.name} (x${s.qty})</div>
-              <div class="item-meta">${timeStr}</div>
+              <div class="item-title">[${cat}] ${s.name} (x${s.qty} ${modeTag})</div>
+              <div class="item-meta">${dateStr} • ${timeStr}</div>
             </div>
-            <span class="pill">Rs.${s.amount}</span>
+            <span class="pill">Rs.${formatMoney(s.amount)}</span>
           </div>
         `;
       }).join('');
@@ -853,7 +1109,7 @@
       const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
       document.getElementById('statItems').textContent = inStockItems.length;
 
-      const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * (it.price || 0)), 0);
+      const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * getItemUnitPrice(it)), 0);
       document.getElementById('statValue').textContent = Math.round(totalVal);
 
       const now = Date.now();
@@ -865,122 +1121,4 @@
       document.getElementById('statExpiring').textContent = expiringCount;
 
       const today = new Date().toDateString();
-      const todaySales = state.sales.filter(s => new Date(s.at).toDateString() === today);
-      const todayAmt = todaySales.reduce((sum, s) => sum + (s.amount || 0), 0);
-      document.getElementById('statSales').textContent = todaySales.length;
-      document.getElementById('statSalesAmt').textContent = `Amount: ${Math.round(todayAmt)}`;
-
-      filterOutMedicines(false);
-      renderInventory();
-      renderDailyLog();
-    }
-
-    async function saveAndSyncNow() {
-      cfg.key = (document.getElementById('storeKey').value || 'zareef-medical-store').trim();
-      cfg.url = (document.getElementById('syncUrl').value || '').trim();
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      closeSync();
-      showToast('Auto-Sync Link Saved');
-      await pullAutoSync();
-      await pushAutoSync();
-    }
-
-    async function pullAutoSync() {
-      if (!cfg.url || !navigator.onLine || isSyncing) return;
-      isSyncing = true;
-      try {
-        const res = await fetch(`${cfg.url}?key=${encodeURIComponent(cfg.key)}&_t=${Date.now()}`);
-        const remote = await res.json();
-        const remoteData = remote && remote.data ? remote.data : remote;
-        if (remoteData && Array.isArray(remoteData.items) && (remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
-          state = remoteData;
-          saveLocal();
-        }
-        document.getElementById('syncBadge').textContent = 'Synced';
-      } catch (e) {
-        document.getElementById('syncBadge').textContent = 'Sync Pending';
-      } finally {
-        isSyncing = false;
-      }
-    }
-
-    async function pushAutoSync() {
-      if (!cfg.url || !navigator.onLine) return;
-      try {
-        await fetch(cfg.url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key: cfg.key, data: state })
-        });
-        document.getElementById('syncBadge').textContent = 'Synced';
-      } catch (e) {
-        document.getElementById('syncBadge').textContent = 'Sync Pending';
-      }
-    }
-
-    function exportJson() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `zareef-store-backup-${Date.now()}.json`;
-      a.click();
-    }
-
-    function exportCsv() {
-      const rows = [['Category', 'Name', 'Barcode', 'Quantity', 'Price', 'Expiry']];
-      state.items.forEach(it => rows.push([it.category || 'Tablet', it.name, it.barcode || '', it.qty, it.price || 0, it.expiry || 'No Expiry']));
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `zareef-inventory-${Date.now()}.csv`;
-      a.click();
-    }
-
-    function importJson(ev) {
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed.items)) {
-            state = parsed;
-            state.updatedAt = Date.now();
-            saveLocal();
-            pushAutoSync();
-            closeSync();
-            showToast('Backup Restored');
-          }
-        } catch (e) {
-          showToast('Invalid JSON file');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function clearAllLocal() {
-      if (!confirm('Clear all local store data on this phone?')) return;
-      state = { items: [], sales: [], updatedAt: 0 };
-      saveLocal();
-      closeSync();
-      showToast('Local Data Cleared');
-    }
-
-    window.addEventListener('online', () => {
-      document.getElementById('netBadge').textContent = 'Online';
-      pullAutoSync();
-    });
-    window.addEventListener('offline', () => {
-      document.getElementById('netBadge').textContent = 'Offline';
-    });
-
-    document.getElementById('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
-    updateTimeBadge();
-    renderAll();
-    pullAutoSync();
-    setInterval(pullAutoSync, 8000);
-  </script>
-</body>
-</html>
+      const todaySales = state.sales.filter
