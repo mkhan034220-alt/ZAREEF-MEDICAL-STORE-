@@ -14,6 +14,8 @@
       --text: #16241d;
       --muted: #5b6e64;
       --border: #d5dfd9;
+      --red: #b42318;
+      --red-bg: #fdecec;
     }
     * { box-sizing: border-box; }
     body {
@@ -55,8 +57,8 @@
     .btn-green { background: var(--green); color: #fff; width: 100%; }
     .btn-light { background: #eaf1ed; color: var(--text); }
     .btn-cam { background: #16241d; color: #fff; white-space: nowrap; }
-    .btn-del { background: #fdecec; color: #b42318; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-danger { background: #fdecec; color: #b42318; width: 100%; margin-top: 8px; }
+    .btn-del { background: var(--red-bg); color: var(--red); padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-danger { background: var(--red-bg); color: var(--red); width: 100%; margin-top: 8px; }
     .container { padding: 14px; max-width: 680px; margin: auto; }
     .stats {
       display: grid;
@@ -82,16 +84,15 @@
     }
     .card h2 { margin: 0 0 12px; font-size: 17px; }
     .cat-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 12px;
     }
-    #outCatBar, #invCatBar {
-      grid-template-columns: repeat(5, 1fr);
-    }
     .cat-btn {
-      padding: 8px 4px;
+      flex: 1 1 auto;
+      min-width: 78px;
+      padding: 8px 6px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: #f7faf8;
@@ -99,6 +100,7 @@
       font-weight: 700;
       font-size: 12px;
       cursor: pointer;
+      text-align: center;
     }
     .cat-btn.active {
       background: var(--green);
@@ -134,8 +136,21 @@
       cursor: pointer;
     }
     .check-row input { width: auto; margin: 0; transform: scale(1.15); }
+    .group-header {
+      background: #eaf1ed;
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin: 14px 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .group-header:first-child { margin-top: 4px; }
     .item-row {
-      padding: 11px 0;
+      padding: 11px 6px;
       border-bottom: 1px solid #eef2ef;
       display: flex;
       justify-content: space-between;
@@ -143,8 +158,18 @@
       gap: 10px;
     }
     .item-row:last-child { border-bottom: none; }
+    .item-row.zero-stock {
+      background: #fff8f8;
+      border-left: 3px solid var(--red);
+      border-radius: 6px;
+    }
     .item-title { font-weight: 700; font-size: 15px; }
+    .item-row.zero-stock .item-title {
+      color: var(--red);
+      text-decoration: underline;
+    }
     .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .item-row.zero-stock .item-meta { color: #9f2d23; }
     .row-actions { display: flex; align-items: center; gap: 6px; }
     .pill {
       background: #e8f3ed;
@@ -156,6 +181,11 @@
       white-space: nowrap;
     }
     .pill.warn { background: #fef3c7; color: #92400e; }
+    .pill.zero {
+      background: var(--red-bg);
+      color: var(--red);
+      text-decoration: underline;
+    }
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -269,12 +299,13 @@
     <div class="card hidden" id="secIn">
       <h2>Stock In / Add Medicine</h2>
 
-      <label>Category Function (Tablet / General / Syrup / Drops)</label>
+      <label>Category Function</label>
       <div class="cat-bar" id="inCatBar">
         <button type="button" class="cat-btn active" data-cat="Tablet" onclick="setInCategory('Tablet')">Tablet</button>
-        <button type="button" class="cat-btn" data-cat="General" onclick="setInCategory('General')">General</button>
         <button type="button" class="cat-btn" data-cat="Syrup" onclick="setInCategory('Syrup')">Syrup</button>
         <button type="button" class="cat-btn" data-cat="Drops" onclick="setInCategory('Drops')">Drops</button>
+        <button type="button" class="cat-btn" data-cat="General" onclick="setInCategory('General')">General</button>
+        <button type="button" class="cat-btn" data-cat="Lotion / Shampoo" onclick="setInCategory('Lotion / Shampoo')">Lotion / Shampoo</button>
       </div>
       <input type="hidden" id="inCategory" value="Tablet" />
 
@@ -307,13 +338,14 @@
     <div class="card" id="secOut">
       <h2>Stock Out / Dispense</h2>
 
-      <label>Filter by Type (Tablet / General / Syrup / Drops)</label>
+      <label>Filter by Function</label>
       <div class="cat-bar" id="outCatBar">
         <button type="button" class="cat-btn active" data-cat="All" onclick="setOutCategory('All')">All</button>
         <button type="button" class="cat-btn" data-cat="Tablet" onclick="setOutCategory('Tablet')">Tablet</button>
-        <button type="button" class="cat-btn" data-cat="General" onclick="setOutCategory('General')">General</button>
         <button type="button" class="cat-btn" data-cat="Syrup" onclick="setOutCategory('Syrup')">Syrup</button>
         <button type="button" class="cat-btn" data-cat="Drops" onclick="setOutCategory('Drops')">Drops</button>
+        <button type="button" class="cat-btn" data-cat="General" onclick="setOutCategory('General')">General</button>
+        <button type="button" class="cat-btn" data-cat="Lotion / Shampoo" onclick="setOutCategory('Lotion / Shampoo')">Lotion / Shampoo</button>
       </div>
 
       <label>Search Name or Scan Barcode</label>
@@ -333,13 +365,14 @@
 
     <!-- INVENTORY -->
     <div class="card hidden" id="secInv">
-      <h2>Current Inventory</h2>
+      <h2>Current Inventory (A–Z by Function)</h2>
       <div class="cat-bar" id="invCatBar">
-        <button type="button" class="cat-btn active" data-cat="All" onclick="setInvCategory('All')">All</button>
+        <button type="button" class="cat-btn active" data-cat="All" onclick="setInvCategory('All')">All Stock (A–Z)</button>
         <button type="button" class="cat-btn" data-cat="Tablet" onclick="setInvCategory('Tablet')">Tablet</button>
-        <button type="button" class="cat-btn" data-cat="General" onclick="setInvCategory('General')">General</button>
         <button type="button" class="cat-btn" data-cat="Syrup" onclick="setInvCategory('Syrup')">Syrup</button>
         <button type="button" class="cat-btn" data-cat="Drops" onclick="setInvCategory('Drops')">Drops</button>
+        <button type="button" class="cat-btn" data-cat="General" onclick="setInvCategory('General')">General</button>
+        <button type="button" class="cat-btn" data-cat="Lotion / Shampoo" onclick="setInvCategory('Lotion / Shampoo')">Lotion / Shampoo</button>
       </div>
       <input type="text" id="invSearch" placeholder="Search by name or barcode..." oninput="renderInventory()" />
       <div id="invList"></div>
@@ -405,6 +438,7 @@
   <script>
     const DATA_KEY = 'ZAREEF_STORE_DATA_V2';
     const CFG_KEY = 'ZAREEF_STORE_CFG_V2';
+    const CATEGORIES = ['Tablet', 'Syrup', 'Drops', 'General', 'Lotion / Shampoo'];
 
     let state = JSON.parse(localStorage.getItem(DATA_KEY) || '{"items":[],"sales":[],"updatedAt":0}');
     let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{"key":"zareef-medical-store","url":""}');
@@ -609,7 +643,6 @@
       const nName = normText(name);
       const nCat = normText(category);
 
-      // Match existing item by barcode OR name (or name + category) so quantity increases instead of creating a duplicate item
       const existing = state.items.find(it => {
         const itCode = normText(it.barcode);
         const itName = normText(it.name);
@@ -665,11 +698,13 @@
     function filterOutMedicines(autoSelectFirst = false) {
       const q = normText(document.getElementById('outSearch').value);
       const sel = document.getElementById('outSelect');
-      const available = state.items.filter(it => {
-        if (it.qty <= 0) return false;
-        if (outCategory !== 'All' && (it.category || 'Tablet') !== outCategory) return false;
-        return true;
-      });
+      const available = state.items
+        .filter(it => {
+          if ((parseInt(it.qty, 10) || 0) <= 0) return false;
+          if (outCategory !== 'All' && (it.category || 'Tablet') !== outCategory) return false;
+          return true;
+        })
+        .sort((a, b) => (a.name || '').localeCompare((b.name || ''), undefined, { sensitivity: 'base' }));
 
       const matches = q
         ? available.filter(it =>
@@ -707,7 +742,8 @@
       if (!qty || qty <= 0) return showToast('Enter valid quantity');
       if (qty > item.qty) return showToast(`Only ${item.qty} in stock`);
 
-      item.qty -= qty;
+      // Reduce quantity; keep item in state.items even when qty reaches 0 so it stays visible in red/underlined
+      item.qty = Math.max(0, (parseInt(item.qty, 10) || 0) - qty);
       const amount = qty * (item.price || 0);
       state.sales.unshift({
         id: String(Date.now()),
@@ -726,39 +762,67 @@
       document.getElementById('outQty').value = '';
       document.getElementById('outSearch').value = '';
       filterOutMedicines(false);
-      showToast('Sale Recorded');
+      showToast(item.qty === 0 ? `${item.name} sold out (Qty: 0)` : 'Sale Recorded');
+    }
+
+    function renderInventoryItemRow(it) {
+      const qtyNum = parseInt(it.qty, 10) || 0;
+      const isZero = qtyNum <= 0;
+      const expLabel = it.expiry && it.expiry !== 'No Expiry' ? `Exp: ${it.expiry}` : 'No Expiry';
+      const pillClass = isZero ? 'pill zero' : (qtyNum <= 5 ? 'pill warn' : 'pill');
+      const qtyText = isZero ? 'Qty: 0 (Out of Stock)' : `Qty: ${qtyNum}`;
+      return `
+        <div class="item-row ${isZero ? 'zero-stock' : ''}">
+          <div>
+            <div class="item-title">${it.name}</div>
+            <div class="item-meta">Barcode: ${it.barcode || '-'} • Rs.${it.price || 0} • ${expLabel}</div>
+          </div>
+          <div class="row-actions">
+            <span class="${pillClass}">${qtyText}</span>
+            <button type="button" class="btn btn-del" onclick="removeStockItem('${it.id}')">Remove</button>
+          </div>
+        </div>
+      `;
     }
 
     function renderInventory() {
       const q = normText(document.getElementById('invSearch').value);
-      const list = state.items.filter(it => {
+      const filtered = state.items.filter(it => {
         if (invCategory !== 'All' && (it.category || 'Tablet') !== invCategory) return false;
         return (
           normText(it.name).includes(q) ||
           normText(it.barcode).includes(q)
         );
       });
+
       const box = document.getElementById('invList');
-      if (!list.length) {
+      if (!filtered.length) {
         box.innerHTML = '<p style="color:#5b6e64;">No medicines found.</p>';
         return;
       }
-      box.innerHTML = list.map(it => {
-        const cat = it.category || 'Tablet';
-        const expLabel = it.expiry && it.expiry !== 'No Expiry' ? `Exp: ${it.expiry}` : 'No Expiry';
-        return `
-          <div class="item-row">
-            <div>
-              <div class="item-title">[${cat}] ${it.name}</div>
-              <div class="item-meta">Barcode: ${it.barcode || '-'} • Rs.${it.price || 0} • ${expLabel}</div>
-            </div>
-            <div class="row-actions">
-              <span class="pill ${it.qty <= 5 ? 'warn' : ''}">Qty: ${it.qty}</span>
-              <button type="button" class="btn btn-del" onclick="removeStockItem('${it.id}')">Remove</button>
-            </div>
+
+      // Group by function/category in order, and sort items A-Z inside each function
+      const orderedCats = invCategory === 'All'
+        ? [...CATEGORIES, ...new Set(filtered.map(it => it.category || 'Tablet').filter(c => !CATEGORIES.includes(c)))]
+        : [invCategory];
+
+      let html = '';
+      orderedCats.forEach(cat => {
+        const groupItems = filtered
+          .filter(it => (it.category || 'Tablet') === cat)
+          .sort((a, b) => (a.name || '').localeCompare((b.name || ''), undefined, { sensitivity: 'base' }));
+
+        if (!groupItems.length) return;
+        html += `
+          <div class="group-header">
+            <span>${cat}</span>
+            <span>${groupItems.length} item${groupItems.length > 1 ? 's' : ''} (A–Z)</span>
           </div>
         `;
-      }).join('');
+        html += groupItems.map(renderInventoryItemRow).join('');
+      });
+
+      box.innerHTML = html || '<p style="color:#5b6e64;">No medicines found.</p>';
     }
 
     function renderDailyLog() {
@@ -786,10 +850,10 @@
     }
 
     function renderAll() {
-      const inStockItems = state.items.filter(it => it.qty > 0);
+      const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
       document.getElementById('statItems').textContent = inStockItems.length;
 
-      const totalVal = inStockItems.reduce((sum, it) => sum + (it.qty * (it.price || 0)), 0);
+      const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * (it.price || 0)), 0);
       document.getElementById('statValue').textContent = Math.round(totalVal);
 
       const now = Date.now();
