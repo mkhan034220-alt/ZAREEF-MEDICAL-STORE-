@@ -55,6 +55,7 @@
     .btn-green { background: var(--green); color: #fff; width: 100%; }
     .btn-light { background: #eaf1ed; color: var(--text); }
     .btn-cam { background: #16241d; color: #fff; white-space: nowrap; }
+    .btn-del { background: #fdecec; color: #b42318; padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .btn-danger { background: #fdecec; color: #b42318; width: 100%; margin-top: 8px; }
     .container { padding: 14px; max-width: 680px; margin: auto; }
     .stats {
@@ -144,6 +145,7 @@
     .item-row:last-child { border-bottom: none; }
     .item-title { font-weight: 700; font-size: 15px; }
     .item-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .row-actions { display: flex; align-items: center; gap: 6px; }
     .pill {
       background: #e8f3ed;
       color: var(--green-dark);
@@ -417,6 +419,10 @@
     document.getElementById('storeKey').value = cfg.key || 'zareef-medical-store';
     document.getElementById('syncUrl').value = cfg.url || '';
 
+    function normText(v) {
+      return String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
@@ -482,23 +488,19 @@
       if (cb.checked) inp.value = '';
     }
 
-    // Parse manual expiry text: supports MM/YYYY, MM-YYYY, YYYY-MM, DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD
     function parseExpiryTimestamp(expStr) {
       if (!expStr || expStr === 'No Expiry') return null;
-      const s = expStr.trim();
+      const s = String(expStr).trim();
 
-      // Match MM/YYYY or MM-YYYY
       let m = s.match(/^(\d{1,2})[\/\-](\d{4})$/);
       if (m) {
         const month = parseInt(m[1], 10);
         const year = parseInt(m[2], 10);
         if (month >= 1 && month <= 12) {
-          // End of that month
           return new Date(year, month, 0, 23, 59, 59).getTime();
         }
       }
 
-      // Match YYYY/MM or YYYY-MM
       m = s.match(/^(\d{4})[\/\-](\d{1,2})$/);
       if (m) {
         const year = parseInt(m[1], 10);
@@ -508,7 +510,6 @@
         }
       }
 
-      // Match DD/MM/YYYY or DD-MM-YYYY
       m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
       if (m) {
         const day = parseInt(m[1], 10);
@@ -522,7 +523,6 @@
       return isNaN(fallback) ? null : fallback;
     }
 
-    // CAMERA BARCODE SCANNER
     async function startCameraScan(targetInputId) {
       camTargetInputId = targetInputId;
       const modal = document.getElementById('camModal');
@@ -594,8 +594,8 @@
 
     function addStock() {
       const category = document.getElementById('inCategory').value || 'Tablet';
-      const barcode = document.getElementById('inBarcode').value.trim();
-      const name = document.getElementById('inName').value.trim();
+      const barcode = document.getElementById('inBarcode').value.trim().replace(/\s+/g, '');
+      const name = document.getElementById('inName').value.trim().replace(/\s+/g, ' ');
       const qty = parseInt(document.getElementById('inQty').value, 10);
       const price = parseFloat(document.getElementById('inPrice').value || '0');
       const noExp = document.getElementById('noExpiryCheck').checked;
@@ -605,17 +605,22 @@
       if (!name) return showToast(`Enter ${category.toLowerCase()} name`);
       if (!qty || qty <= 0) return showToast('Enter valid quantity');
 
-      // If item already exists in stock (by barcode or name+category), increase its quantity instead of adding duplicate row
-      const existing = state.items.find(it =>
-        (barcode && it.barcode && it.barcode.toLowerCase() === barcode.toLowerCase()) ||
-        (
-          it.name.toLowerCase() === name.toLowerCase() &&
-          (it.category || 'Tablet').toLowerCase() === category.toLowerCase()
-        )
-      );
+      const nCode = normText(barcode);
+      const nName = normText(name);
+      const nCat = normText(category);
+
+      // Match existing item by barcode OR name (or name + category) so quantity increases instead of creating a duplicate item
+      const existing = state.items.find(it => {
+        const itCode = normText(it.barcode);
+        const itName = normText(it.name);
+        const itCat = normText(it.category || 'Tablet');
+        if (nCode && itCode && nCode === itCode) return true;
+        if (nName && itName === nName && (!nCat || itCat === nCat)) return true;
+        return false;
+      });
 
       if (existing) {
-        existing.qty += qty;
+        existing.qty = (parseInt(existing.qty, 10) || 0) + qty;
         if (price > 0) existing.price = price;
         if (barcode) existing.barcode = barcode;
         if (rawExp || noExp) existing.expiry = expiry;
@@ -646,8 +651,19 @@
       document.getElementById('noExpiryCheck').checked = false;
     }
 
+    function removeStockItem(itemId) {
+      const target = state.items.find(it => it.id === itemId);
+      if (!target) return;
+      if (!confirm(`Remove "${target.name}" from stock?`)) return;
+      state.items = state.items.filter(it => it.id !== itemId);
+      state.updatedAt = Date.now();
+      saveLocal();
+      pushAutoSync();
+      showToast(`${target.name} removed`);
+    }
+
     function filterOutMedicines(autoSelectFirst = false) {
-      const q = (document.getElementById('outSearch').value || '').trim().toLowerCase();
+      const q = normText(document.getElementById('outSearch').value);
       const sel = document.getElementById('outSelect');
       const available = state.items.filter(it => {
         if (it.qty <= 0) return false;
@@ -657,8 +673,8 @@
 
       const matches = q
         ? available.filter(it =>
-            (it.name || '').toLowerCase().includes(q) ||
-            (it.barcode || '').toLowerCase().includes(q)
+            normText(it.name).includes(q) ||
+            normText(it.barcode).includes(q)
           )
         : available;
 
@@ -675,8 +691,8 @@
 
       if (autoSelectFirst) {
         const exact = matches.find(it =>
-          (it.barcode || '').toLowerCase() === q ||
-          (it.name || '').toLowerCase() === q
+          normText(it.barcode) === q ||
+          normText(it.name) === q
         );
         sel.value = exact ? exact.id : matches[0].id;
       }
@@ -714,12 +730,12 @@
     }
 
     function renderInventory() {
-      const q = (document.getElementById('invSearch').value || '').trim().toLowerCase();
+      const q = normText(document.getElementById('invSearch').value);
       const list = state.items.filter(it => {
         if (invCategory !== 'All' && (it.category || 'Tablet') !== invCategory) return false;
         return (
-          (it.name || '').toLowerCase().includes(q) ||
-          (it.barcode || '').toLowerCase().includes(q)
+          normText(it.name).includes(q) ||
+          normText(it.barcode).includes(q)
         );
       });
       const box = document.getElementById('invList');
@@ -736,7 +752,10 @@
               <div class="item-title">[${cat}] ${it.name}</div>
               <div class="item-meta">Barcode: ${it.barcode || '-'} • Rs.${it.price || 0} • ${expLabel}</div>
             </div>
-            <span class="pill ${it.qty <= 5 ? 'warn' : ''}">Qty: ${it.qty}</span>
+            <div class="row-actions">
+              <span class="pill ${it.qty <= 5 ? 'warn' : ''}">Qty: ${it.qty}</span>
+              <button type="button" class="btn btn-del" onclick="removeStockItem('${it.id}')">Remove</button>
+            </div>
           </div>
         `;
       }).join('');
