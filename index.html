@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zareef Medical Store</title>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
     :root {
       --green: #0f5c3b;
@@ -291,7 +292,7 @@
         <span class="badge" id="savedBadge">Last Saved: --:--</span>
       </div>
     </div>
-    <button class="btn btn-gold" onclick="openSync()">Sync & Export</button>
+    <button type="button" class="btn btn-gold" onclick="openSync()">Sync & Export</button>
   </header>
 
   <div class="container">
@@ -332,7 +333,7 @@
       </div>
       <input type="hidden" id="inCategory" value="Tablet" />
 
-      <label>QR / DataMatrix / Barcode (Auto-fills Expiry & Price if in code)</label>
+      <label>QR / DataMatrix / Barcode (Auto-fills Name, Expiry & Price)</label>
       <div class="scan-row field-gap">
         <input type="text" id="inBarcode" placeholder="Scan QR/barcode or paste/type..." oninput="parseScannedCodeToStockIn(this.value)" />
         <button type="button" class="btn btn-cam" onclick="startCameraScan('inBarcode')">Camera Scan</button>
@@ -360,7 +361,7 @@
         No Expiry (بغیر ایکسپائری کے شامل کریں)
       </label>
 
-      <button class="btn btn-green" onclick="addStock()">Save Stock & Auto-Sync</button>
+      <button type="button" class="btn btn-green" onclick="addStock()">Save Stock & Auto-Sync</button>
     </div>
 
     <!-- STOCK OUT -->
@@ -398,7 +399,7 @@
       <input type="number" id="outQty" min="1" placeholder="Enter quantity (e.g. 1 or 10)" oninput="updateSaleAmountPreview()" />
       <div class="helper-note" id="saleAmountPreview">Sale Amount: Rs. 0</div>
 
-      <button class="btn btn-green" onclick="recordSale()">Record Sale</button>
+      <button type="button" class="btn btn-green" onclick="recordSale()">Record Sale</button>
     </div>
 
     <!-- INVENTORY -->
@@ -419,10 +420,10 @@
     <!-- MONTHLY / DAILY SALES LOG -->
     <div class="card hidden" id="secLog">
       <h2>Monthly & Daily Sales Record</h2>
-      <label>Select Month (مہینے کا ریکارڈ — خود بخود ڈیلیٹ نہیں ہوتا)</label>
+      <label>Select Month (مہینے کا مکمل ریکارڈ)</label>
       <input type="month" id="logMonth" onchange="renderMonthlyLog()" />
       <div class="month-summary" id="monthSummary">
-        <span id="monthCountText">Entries: 0</span>
+        <span id="monthCountText">Month Entries: 0</span>
         <span id="monthTotalText">Monthly Total: Rs. 0</span>
       </div>
       <div id="logList"></div>
@@ -430,10 +431,10 @@
   </div>
 
   <nav class="bottom-nav">
-    <button class="nav-btn" id="navIn" onclick="showTab('In')">Stock In</button>
-    <button class="nav-btn active" id="navOut" onclick="showTab('Out')">Stock Out</button>
-    <button class="nav-btn" id="navInv" onclick="showTab('Inv')">Inventory</button>
-    <button class="nav-btn" id="navLog" onclick="showTab('Log')">Daily Log</button>
+    <button type="button" class="nav-btn" id="navIn" onclick="showTab('In')">Stock In</button>
+    <button type="button" class="nav-btn active" id="navOut" onclick="showTab('Out')">Stock Out</button>
+    <button type="button" class="nav-btn" id="navInv" onclick="showTab('Inv')">Inventory</button>
+    <button type="button" class="nav-btn" id="navLog" onclick="showTab('Log')">Daily Log</button>
   </nav>
 
   <!-- CAMERA BARCODE / QR SCANNER MODAL -->
@@ -441,7 +442,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h2 style="margin:0;">Scan QR / Barcode with Camera</h2>
-        <button class="btn btn-light" onclick="stopCameraScan()">Close</button>
+        <button type="button" class="btn btn-light" onclick="stopCameraScan()">Close</button>
       </div>
       <video id="camVideo" playsinline autoplay muted></video>
       <p id="camStatus" style="font-size:13px;color:#5b6e64;margin:8px 0 0;">Point camera at QR or barcode...</p>
@@ -453,7 +454,7 @@
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <h2 style="margin:0;">Sync & Export</h2>
-        <button class="btn btn-light" onclick="closeSync()">Close</button>
+        <button type="button" class="btn btn-light" onclick="closeSync()">Close</button>
       </div>
 
       <label>Shared Store Key</label>
@@ -462,18 +463,18 @@
       <label>Auto-Sync Endpoint URL</label>
       <input type="text" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" />
 
-      <button class="btn btn-green" onclick="saveAndSyncNow()">Save & Auto-Sync</button>
+      <button type="button" class="btn btn-green" onclick="saveAndSyncNow()">Save & Auto-Sync</button>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
 
       <label>Backup & Export</label>
-      <button class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportJson()">Export Full Backup (.json)</button>
-      <button class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportCsv()">Export Inventory Sheet (.csv)</button>
+      <button type="button" class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportJson()">Export Full Backup (.json)</button>
+      <button type="button" class="btn btn-light" style="width:100%;margin-bottom:8px;" onclick="exportCsv()">Export Inventory Sheet (.csv)</button>
 
       <label style="margin-top:8px;">Import Backup File (.json)</label>
       <input type="file" accept=".json" onchange="importJson(event)" />
 
-      <button class="btn btn-danger" onclick="clearAllLocal()">Clear All Local Data</button>
+      <button type="button" class="btn btn-danger" onclick="clearAllLocal()">Clear All Local Data</button>
     </div>
   </div>
 
@@ -484,12 +485,25 @@
     const CFG_KEY = 'ZAREEF_STORE_CFG_V2';
     const CATEGORIES = ['Tablet', 'Syrup', 'Drops', 'General', 'Lotion / Shampoo'];
 
-    let state = JSON.parse(localStorage.getItem(DATA_KEY) || '{"items":[],"sales":[],"updatedAt":0}');
-    let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{"key":"zareef-medical-store","url":""}');
+    function safeParse(str, fallback) {
+      try { return JSON.parse(str); } catch (e) { return fallback; }
+    }
+
+    let state = safeParse(localStorage.getItem(DATA_KEY), null);
+    if (!state || !Array.isArray(state.items) || !Array.isArray(state.sales)) {
+      state = { items: [], sales: [], updatedAt: 0 };
+    }
+
+    let cfg = safeParse(localStorage.getItem(CFG_KEY), null);
+    if (!cfg || typeof cfg !== 'object') {
+      cfg = { key: 'zareef-medical-store', url: '' };
+    }
+
     let isSyncing = false;
     let outCategory = 'All';
     let invCategory = 'All';
 
+    let zxingReader = null;
     let camStream = null;
     let camLoopId = null;
     let camTargetInputId = null;
@@ -527,21 +541,24 @@
     function updateTimeBadge() {
       if (!state.updatedAt) return;
       const d = new Date(state.updatedAt);
+      if (isNaN(d.getTime())) return;
       const hh = String(d.getHours()).padStart(2, '0');
       const mm = String(d.getMinutes()).padStart(2, '0');
       document.getElementById('savedBadge').textContent = `Last Saved: ${hh}:${mm}`;
     }
 
     function saveLocal() {
-      localStorage.setItem(DATA_KEY, JSON.stringify(state));
+      try { localStorage.setItem(DATA_KEY, JSON.stringify(state)); } catch (e) {}
       updateTimeBadge();
       renderAll();
     }
 
     function showTab(name) {
       ['In', 'Out', 'Inv', 'Log'].forEach(t => {
-        document.getElementById('sec' + t).classList.toggle('hidden', t !== name);
-        document.getElementById('nav' + t).classList.toggle('active', t === name);
+        const sec = document.getElementById('sec' + t);
+        const nav = document.getElementById('nav' + t);
+        if (sec) sec.classList.toggle('hidden', t !== name);
+        if (nav) nav.classList.toggle('active', t === name);
       });
       if (name === 'Log' && monthInp && !monthInp.value) {
         monthInp.value = getCurrentMonthValue();
@@ -621,7 +638,7 @@
       const mrpMatch = raw.match(/(?:MRP|PRICE|RS)[:\s\.\-]*([0-9]+(?:\.[0-9]{1,2})?)/i);
       const nameMatch = raw.match(/(?:NAME|ITEM|MED)[:\s\-]*([^\r\n|;]+)/i);
 
-      if (gtinMatch && raw.length > gtinMatch[0].length + 4) {
+      if (gtinMatch && raw.length > gtinMatch[0].length + 2) {
         const inpCode = document.getElementById('inBarcode');
         if (inpCode && inpCode.value !== gtinMatch[1]) {
           inpCode.value = gtinMatch[1];
@@ -659,9 +676,127 @@
           if (found) {
             nameInp.value = found.name;
             setInCategory(found.category || 'Tablet');
+            const existingPrice = getItemBoxPrice(found);
+            const priceInp = document.getElementById('inPrice');
+            if (priceInp && !priceInp.value && existingPrice > 0) {
+              priceInp.value = existingPrice;
+              updateUnitPreview();
+            }
+            const expInp = document.getElementById('inExpiry');
+            if (expInp && !expInp.value && found.expiry && found.expiry !== 'No Expiry') {
+              expInp.value = found.expiry;
+            }
           }
         }
       }
+    }
+
+    function handleDetectedScanText(codeVal) {
+      const clean = String(codeVal || '').trim();
+      if (!clean) return;
+      const inp = document.getElementById(camTargetInputId);
+      if (inp) {
+        inp.value = clean;
+        if (camTargetInputId === 'inBarcode') {
+          parseScannedCodeToStockIn(clean);
+        } else {
+          inp.dispatchEvent(new Event('input'));
+        }
+      }
+      showToast('Scanned successfully');
+      stopCameraScan();
+    }
+
+    async function startCameraScan(targetInputId) {
+      stopCameraScan();
+      camTargetInputId = targetInputId;
+      const modal = document.getElementById('camModal');
+      const statusEl = document.getElementById('camStatus');
+      const video = document.getElementById('camVideo');
+
+      modal.classList.add('open');
+      statusEl.textContent = 'Starting camera...';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = 'Camera not available. Type or paste code manually.';
+        return;
+      }
+
+      // Try ZXing first (supports QR, DataMatrix, EAN, Code128 across mobile browsers)
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        try {
+          zxingReader = new window.ZXing.BrowserMultiFormatReader();
+          statusEl.textContent = 'Point camera at QR or barcode...';
+          await zxingReader.decodeFromConstraints(
+            { video: { facingMode: { ideal: 'environment' } }, audio: false },
+            video,
+            (result, err) => {
+              if (result && result.text) {
+                handleDetectedScanText(result.text);
+              }
+            }
+          );
+          return;
+        } catch (e) {
+          // Fallback to native getUserMedia + BarcodeDetector below
+        }
+      }
+
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = camStream;
+        await video.play();
+
+        if ('BarcodeDetector' in window) {
+          let detector = null;
+          try {
+            detector = new BarcodeDetector({ formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e'] });
+          } catch (e) {
+            detector = new BarcodeDetector();
+          }
+          statusEl.textContent = 'Scanning barcode...';
+          const tick = async () => {
+            if (!camStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleDetectedScanText(codes[0].rawValue);
+                return;
+              }
+            } catch (e) {}
+            camLoopId = requestAnimationFrame(tick);
+          };
+          camLoopId = requestAnimationFrame(tick);
+        } else {
+          statusEl.textContent = 'Camera open. Type or paste code in box.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Camera permission blocked or unavailable.';
+      }
+    }
+
+    function stopCameraScan() {
+      if (camLoopId) {
+        cancelAnimationFrame(camLoopId);
+        camLoopId = null;
+      }
+      if (zxingReader) {
+        try { zxingReader.reset(); } catch (e) {}
+        zxingReader = null;
+      }
+      if (camStream) {
+        try { camStream.getTracks().forEach(tr => tr.stop()); } catch (e) {}
+        camStream = null;
+      }
+      const video = document.getElementById('camVideo');
+      if (video) {
+        try { video.pause(); video.srcObject = null; } catch (e) {}
+      }
+      const modal = document.getElementById('camModal');
+      if (modal) modal.classList.remove('open');
     }
 
     function parseExpiryTimestamp(expStr) {
@@ -672,18 +807,14 @@
       if (m) {
         const month = parseInt(m[1], 10);
         const year = parseInt(m[2], 10);
-        if (month >= 1 && month <= 12) {
-          return new Date(year, month, 0, 23, 59, 59).getTime();
-        }
+        if (month >= 1 && month <= 12) return new Date(year, month, 0, 23, 59, 59).getTime();
       }
 
       m = s.match(/^(\d{4})[\/\-](\d{1,2})$/);
       if (m) {
         const year = parseInt(m[1], 10);
         const month = parseInt(m[2], 10);
-        if (month >= 1 && month <= 12) {
-          return new Date(year, month, 0, 23, 59, 59).getTime();
-        }
+        if (month >= 1 && month <= 12) return new Date(year, month, 0, 23, 59, 59).getTime();
       }
 
       m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
@@ -697,79 +828,6 @@
 
       const fallback = Date.parse(s);
       return isNaN(fallback) ? null : fallback;
-    }
-
-    async function startCameraScan(targetInputId) {
-      camTargetInputId = targetInputId;
-      const modal = document.getElementById('camModal');
-      const statusEl = document.getElementById('camStatus');
-      const video = document.getElementById('camVideo');
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Camera not supported on this browser');
-        return;
-      }
-
-      modal.classList.add('open');
-      statusEl.textContent = 'Starting camera...';
-
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false
-        });
-        video.srcObject = camStream;
-        await video.play();
-
-        if ('BarcodeDetector' in window) {
-          const detector = new BarcodeDetector({
-            formats: ['qr_code', 'data_matrix', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e']
-          });
-          statusEl.textContent = 'Scanning QR / barcode...';
-
-          const scanFrame = async () => {
-            if (!camStream) return;
-            try {
-              const codes = await detector.detect(video);
-              if (codes && codes.length > 0 && codes[0].rawValue) {
-                const codeVal = codes[0].rawValue.trim();
-                const inp = document.getElementById(camTargetInputId);
-                if (inp) {
-                  inp.value = codeVal;
-                  if (camTargetInputId === 'inBarcode') {
-                    parseScannedCodeToStockIn(codeVal);
-                  } else {
-                    inp.dispatchEvent(new Event('input'));
-                  }
-                }
-                showToast('Scanned successfully');
-                stopCameraScan();
-                return;
-              }
-            } catch (e) {}
-            camLoopId = requestAnimationFrame(scanFrame);
-          };
-          camLoopId = requestAnimationFrame(scanFrame);
-        } else {
-          statusEl.textContent = 'Camera open. Type/paste code or use scanner.';
-        }
-      } catch (err) {
-        statusEl.textContent = 'Camera permission denied or unavailable.';
-      }
-    }
-
-    function stopCameraScan() {
-      if (camLoopId) {
-        cancelAnimationFrame(camLoopId);
-        camLoopId = null;
-      }
-      if (camStream) {
-        camStream.getTracks().forEach(tr => tr.stop());
-        camStream = null;
-      }
-      const video = document.getElementById('camVideo');
-      if (video) video.srcObject = null;
-      document.getElementById('camModal').classList.remove('open');
     }
 
     function addStock() {
@@ -786,15 +844,9 @@
       if (!name) return showToast(`Enter ${category.toLowerCase()} name`);
       if (!qty || qty <= 0) return showToast('Enter valid quantity');
 
-      const packSize = category === 'Tablet'
-        ? (packInput > 0 ? packInput : qty)
-        : 1;
-      const unitPrice = category === 'Tablet'
-        ? (boxOrUnitPrice > 0 ? boxOrUnitPrice / packSize : 0)
-        : boxOrUnitPrice;
-      const boxPrice = category === 'Tablet'
-        ? (boxOrUnitPrice > 0 ? boxOrUnitPrice : unitPrice * packSize)
-        : boxOrUnitPrice;
+      const packSize = category === 'Tablet' ? (packInput > 0 ? packInput : qty) : 1;
+      const unitPrice = category === 'Tablet' ? (boxOrUnitPrice > 0 ? boxOrUnitPrice / packSize : 0) : boxOrUnitPrice;
+      const boxPrice = category === 'Tablet' ? (boxOrUnitPrice > 0 ? boxOrUnitPrice : unitPrice * packSize) : boxOrUnitPrice;
 
       const nCode = normText(barcode);
       const nName = normText(name);
@@ -923,10 +975,7 @@
         .sort((a, b) => (a.name || '').localeCompare((b.name || ''), undefined, { sensitivity: 'base' }));
 
       const matches = q
-        ? available.filter(it =>
-            normText(it.name).includes(q) ||
-            normText(it.barcode).includes(q)
-          )
+        ? available.filter(it => normText(it.name).includes(q) || normText(it.barcode).includes(q))
         : available;
 
       if (!matches.length) {
@@ -939,17 +988,12 @@
         const cat = it.category || 'Tablet';
         const uPrice = getItemUnitPrice(it);
         const expText = it.expiry && it.expiry !== 'No Expiry' ? ` | Exp: ${it.expiry}` : '';
-        const rateLabel = cat === 'Tablet'
-          ? `Rs.${formatMoney(uPrice)}/tab`
-          : `Rs.${formatMoney(uPrice)}`;
+        const rateLabel = cat === 'Tablet' ? `Rs.${formatMoney(uPrice)}/tab` : `Rs.${formatMoney(uPrice)}`;
         return `<option value="${it.id}">[${cat}] ${it.name} — Qty: ${it.qty} | ${rateLabel}${expText}</option>`;
       }).join('');
 
       if (autoSelectFirst) {
-        const exact = matches.find(it =>
-          normText(it.barcode) === q ||
-          normText(it.name) === q
-        );
+        const exact = matches.find(it => normText(it.barcode) === q || normText(it.name) === q);
         sel.value = exact ? exact.id : matches[0].id;
       }
       updateSaleAmountPreview();
@@ -1029,10 +1073,7 @@
       const q = normText(document.getElementById('invSearch').value);
       const filtered = state.items.filter(it => {
         if (invCategory !== 'All' && (it.category || 'Tablet') !== invCategory) return false;
-        return (
-          normText(it.name).includes(q) ||
-          normText(it.barcode).includes(q)
-        );
+        return normText(it.name).includes(q) || normText(it.barcode).includes(q);
       });
 
       const box = document.getElementById('invList');
@@ -1071,7 +1112,9 @@
     }
 
     function renderMonthlyLog() {
-      const selectedMonth = (document.getElementById('logMonth')?.value || '').trim();
+      const monthEl = document.getElementById('logMonth');
+      if (monthEl && !monthEl.value) monthEl.value = getCurrentMonthValue();
+      const selectedMonth = (monthEl?.value || '').trim();
       const salesList = Array.isArray(state.sales) ? state.sales : [];
       const monthSales = selectedMonth
         ? salesList.filter(s => getSaleMonthKey(s.at) === selectedMonth)
@@ -1089,8 +1132,8 @@
 
       box.innerHTML = monthSales.map(s => {
         const d = new Date(s.at);
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const timeStr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const dateStr = isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const timeStr = isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
         const cat = s.category || 'Tablet';
         const modeTag = (cat === 'Tablet' && s.sellMode === 'box') ? 'box' : (cat === 'Tablet' ? 'loose tab' : 'unit');
         return `
@@ -1106,19 +1149,154 @@
     }
 
     function renderAll() {
-      const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
-      document.getElementById('statItems').textContent = inStockItems.length;
+      try {
+        const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
+        document.getElementById('statItems').textContent = inStockItems.length;
 
-      const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * getItemUnitPrice(it)), 0);
-      document.getElementById('statValue').textContent = Math.round(totalVal);
+        const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * getItemUnitPrice(it)), 0);
+        document.getElementById('statValue').textContent = Math.round(totalVal);
 
-      const now = Date.now();
-      const ninetyDays = 90 * 24 * 60 * 60 * 1000;
-      const expiringCount = inStockItems.filter(it => {
-        const t = parseExpiryTimestamp(it.expiry);
-        return t !== null && (t - now) <= ninetyDays;
-      }).length;
-      document.getElementById('statExpiring').textContent = expiringCount;
+        const now = Date.now();
+        const ninetyDays = 90 * 24 * 60 * 60 * 1000;
+        const expiringCount = inStockItems.filter(it => {
+          const t = parseExpiryTimestamp(it.expiry);
+          return t !== null && (t - now) <= ninetyDays;
+        }).length;
+        document.getElementById('statExpiring').textContent = expiringCount;
 
-      const today = new Date().toDateString();
-      const todaySales = state.sales.filter
+        const today = new Date().toDateString();
+        const todaySales = state.sales.filter(s => new Date(s.at).toDateString() === today);
+        const todayAmt = todaySales.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+        document.getElementById('statSales').textContent = todaySales.length;
+        document.getElementById('statSalesAmt').textContent = `Amount: ${Math.round(todayAmt)}`;
+
+        filterOutMedicines(false);
+        renderInventory();
+        renderMonthlyLog();
+      } catch (e) {}
+    }
+
+    async function saveAndSyncNow() {
+      cfg.key = (document.getElementById('storeKey').value || 'zareef-medical-store').trim();
+      cfg.url = (document.getElementById('syncUrl').value || '').trim();
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      closeSync();
+      showToast('Auto-Sync Link Saved');
+      await pullAutoSync();
+      await pushAutoSync();
+    }
+
+    async function pullAutoSync() {
+      if (!cfg.url || !navigator.onLine || isSyncing) return;
+      isSyncing = true;
+      try {
+        const res = await fetch(`${cfg.url}?key=${encodeURIComponent(cfg.key)}&_t=${Date.now()}`);
+        const remote = await res.json();
+        const remoteData = remote && remote.data ? remote.data : remote;
+        if (remoteData && Array.isArray(remoteData.items) && (remoteData.updatedAt || 0) > (state.updatedAt || 0)) {
+          state = {
+            items: remoteData.items || [],
+            sales: Array.isArray(remoteData.sales) ? remoteData.sales : state.sales,
+            updatedAt: remoteData.updatedAt || Date.now()
+          };
+          saveLocal();
+        }
+        document.getElementById('syncBadge').textContent = 'Synced';
+      } catch (e) {
+        document.getElementById('syncBadge').textContent = 'Sync Pending';
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pushAutoSync() {
+      if (!cfg.url || !navigator.onLine) return;
+      try {
+        await fetch(cfg.url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: cfg.key, data: state })
+        });
+        document.getElementById('syncBadge').textContent = 'Synced';
+      } catch (e) {
+        document.getElementById('syncBadge').textContent = 'Sync Pending';
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zareef-store-backup-${Date.now()}.json`;
+      a.click();
+    }
+
+    function exportCsv() {
+      const rows = [['Category', 'Name', 'Barcode', 'Quantity', 'UnitPrice', 'BoxPrice', 'Expiry']];
+      state.items.forEach(it => rows.push([
+        it.category || 'Tablet',
+        it.name,
+        it.barcode || '',
+        it.qty,
+        getItemUnitPrice(it),
+        getItemBoxPrice(it),
+        it.expiry || 'No Expiry'
+      ]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `zareef-inventory-${Date.now()}.csv`;
+      a.click();
+    }
+
+    function importJson(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.items)) {
+            state = {
+              items: parsed.items,
+              sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+              updatedAt: Date.now()
+            };
+            saveLocal();
+            pushAutoSync();
+            closeSync();
+            showToast('Backup Restored');
+          }
+        } catch (e) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAllLocal() {
+      if (!confirm('Clear all local store data on this phone?')) return;
+      state = { items: [], sales: [], updatedAt: 0 };
+      saveLocal();
+      closeSync();
+      showToast('Local Data Cleared');
+    }
+
+    window.addEventListener('online', () => {
+      document.getElementById('netBadge').textContent = 'Online';
+      pullAutoSync();
+    });
+    window.addEventListener('offline', () => {
+      document.getElementById('netBadge').textContent = 'Offline';
+    });
+
+    document.getElementById('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
+    updateTimeBadge();
+    renderAll();
+    pullAutoSync();
+    setInterval(pullAutoSync, 8000);
+  </script>
+</body>
+</html>
