@@ -143,6 +143,24 @@
       font-weight: 700;
       color: var(--green-dark);
     }
+    .owner-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--green-dark);
+      font-weight: 700;
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
     input, select {
       width: 100%;
@@ -308,19 +326,9 @@
         <div class="stat-sub">medicines in stock</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Inventory Valuation</div>
-        <div class="stat-val" id="statValue">0</div>
-        <div class="stat-sub">total retail value</div>
-      </div>
-      <div class="stat-card">
         <div class="stat-label">Expiring Soon</div>
         <div class="stat-val" id="statExpiring">0</div>
         <div class="stat-sub">Within 90 days</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Today's Sales</div>
-        <div class="stat-val" id="statSales">0</div>
-        <div class="stat-sub" id="statSalesAmt">Amount: 0</div>
       </div>
     </div>
 
@@ -363,10 +371,10 @@
       <div class="helper-note" id="unitRatePreview">Write Quantity & Full Box Rate only — loose tablet rate auto-calculates.</div>
 
       <div id="rateActionBox" class="hidden">
-        <label>Rate Option (Same Item Exists — Old Rate vs New Rate)</label>
+        <label id="rateActionLabel">Retail Rate Option (New Retail vs Old Retail)</label>
         <select id="inRateMode">
-          <option value="new_rate">Save as New Rate Stock (نیا ریٹ الگ اسٹاک میں رکھیں، پرانا مت بدلیں)</option>
-          <option value="add_existing">Add Qty to Same Rate Stock (اسی پرانے ریٹ میں مقدار جمع کریں)</option>
+          <option value="new_rate">New Retail (نیا ریٹ الگ اسٹاک میں رکھیں — پرانا مت بدلیں)</option>
+          <option value="add_existing">Old Retail (اسی پرانے ریٹ والے اسٹاک میں مقدار جمع کریں)</option>
         </select>
       </div>
 
@@ -433,17 +441,64 @@
       <div id="invList"></div>
     </div>
 
-    <!-- MONTHLY / DAILY SALES LOG -->
+    <!-- OWNER PROTECTED MONTHLY / DAILY SALES LOG & RETAIL VALUE -->
     <div class="card hidden" id="secLog">
-      <h2>Monthly & Daily Sales Record</h2>
-      <label>Select Month (مہینے کا مکمل ریکارڈ)</label>
-      <input type="month" id="logMonth" onchange="renderMonthlyLog()" />
-      <div class="month-summary" id="monthSummary">
-        <span id="monthCountText">Month Entries: 0</span>
-        <span id="monthTotalText">Monthly Total: Rs. 0</span>
+      <div id="ownerSetupBox" class="hidden">
+        <h2>Set Owner Password</h2>
+        <p class="helper-note">No password is set yet. Create your own Owner Password to protect Sales Record & Total Retail Value.</p>
+        <label>Create Owner Password</label>
+        <input type="password" id="newOwnerPass" placeholder="Enter new password..." />
+        <label>Confirm Owner Password</label>
+        <input type="password" id="confirmOwnerPass" placeholder="Re-enter password..." />
+        <label>Recovery Hint / Code (Optional — for Forgot Password)</label>
+        <input type="text" id="ownerRecoveryCode" placeholder="e.g. store name or secret word" />
+        <button type="button" class="btn btn-green" onclick="saveNewOwnerPassword()">Save Owner Password & Unlock</button>
       </div>
-      <div id="logList"></div>
-      <button type="button" class="btn btn-danger" onclick="clearAllSaleHistory()">Clear All Sale History</button>
+
+      <div id="ownerLockBox" class="hidden">
+        <h2>Owner Password Required</h2>
+        <p class="helper-note">Daily sales, monthly sales, and total retail value are protected for the owner only.</p>
+        <label>Enter Owner Password</label>
+        <input type="password" id="unlockOwnerPass" placeholder="Enter password..." onkeydown="if(event.key==='Enter') unlockOwnerSection();" />
+        <button type="button" class="btn btn-green" onclick="unlockOwnerSection()">Unlock Sales & Retail Value</button>
+        <div style="margin-top:10px;text-align:right;">
+          <button type="button" class="link-btn" onclick="openForgotPasswordBox()">Forgot Password?</button>
+        </div>
+      </div>
+
+      <div id="ownerForgotBox" class="hidden">
+        <h2>Forgot Password — Verify & Reset</h2>
+        <p class="helper-note">Verify to set a new Owner Password.</p>
+        <label id="forgotHintLabel">Enter Recovery Hint / Code (or type RESET to verify)</label>
+        <input type="text" id="forgotVerifyInput" placeholder="Enter recovery code or RESET..." />
+        <label>New Owner Password</label>
+        <input type="password" id="forgotNewPass" placeholder="Enter new password..." />
+        <button type="button" class="btn btn-green" onclick="verifyAndResetPassword()">Verify & Set New Password</button>
+        <div style="margin-top:10px;">
+          <button type="button" class="link-btn" onclick="showTab('Log')">Back to Password Login</button>
+        </div>
+      </div>
+
+      <div id="ownerUnlockedContent" class="hidden">
+        <div class="owner-top-bar">
+          <h2 style="margin:0;">Monthly & Daily Sales Record</h2>
+          <button type="button" class="btn btn-light" onclick="lockOwnerSection()">Lock</button>
+        </div>
+
+        <div class="month-summary">
+          <span>Total Retail Value (All Stock):</span>
+          <span id="ownerRetailTotal">Rs. 0</span>
+        </div>
+
+        <label>Select Month (مہینے کا مکمل ریکارڈ)</label>
+        <input type="month" id="logMonth" onchange="renderMonthlyLog()" />
+        <div class="month-summary" id="monthSummary">
+          <span id="monthCountText">Month Entries: 0</span>
+          <span id="monthTotalText">Monthly Total: Rs. 0</span>
+        </div>
+        <div id="logList"></div>
+        <button type="button" class="btn btn-danger" onclick="clearAllSaleHistory()">Clear All Sale History</button>
+      </div>
     </div>
   </div>
 
@@ -500,6 +555,7 @@
   <script>
     const DATA_KEY = 'ZAREEF_STORE_DATA_V2';
     const CFG_KEY = 'ZAREEF_STORE_CFG_V2';
+    const AUTH_KEY = 'ZAREEF_OWNER_AUTH_V1';
     const CATEGORIES = ['Tablet', 'Syrup', 'Drops', 'General', 'Lotion / Shampoo'];
 
     function safeParse(str, fallback) {
@@ -516,6 +572,12 @@
       cfg = { key: 'zareef-medical-store', url: '' };
     }
 
+    let ownerAuth = safeParse(localStorage.getItem(AUTH_KEY), null);
+    if (!ownerAuth || typeof ownerAuth !== 'object') {
+      ownerAuth = { password: '', recoveryCode: '' };
+    }
+
+    let isOwnerUnlocked = false;
     let isSyncing = false;
     let outCategory = 'All';
     let invCategory = 'All';
@@ -528,6 +590,108 @@
 
     document.getElementById('storeKey').value = cfg.key || 'zareef-medical-store';
     document.getElementById('syncUrl').value = cfg.url || '';
+
+    function saveOwnerAuth() {
+      try { localStorage.setItem(AUTH_KEY, JSON.stringify(ownerAuth)); } catch (e) {}
+    }
+
+    function refreshOwnerLogView() {
+      const setupBox = document.getElementById('ownerSetupBox');
+      const lockBox = document.getElementById('ownerLockBox');
+      const forgotBox = document.getElementById('ownerForgotBox');
+      const contentBox = document.getElementById('ownerUnlockedContent');
+      if (!setupBox || !lockBox || !forgotBox || !contentBox) return;
+
+      forgotBox.classList.add('hidden');
+
+      if (!ownerAuth.password) {
+        setupBox.classList.remove('hidden');
+        lockBox.classList.add('hidden');
+        contentBox.classList.add('hidden');
+        return;
+      }
+
+      setupBox.classList.add('hidden');
+      if (isOwnerUnlocked) {
+        lockBox.classList.add('hidden');
+        contentBox.classList.remove('hidden');
+        renderMonthlyLog();
+      } else {
+        lockBox.classList.remove('hidden');
+        contentBox.classList.add('hidden');
+      }
+    }
+
+    function saveNewOwnerPassword() {
+      const p1 = (document.getElementById('newOwnerPass').value || '').trim();
+      const p2 = (document.getElementById('confirmOwnerPass').value || '').trim();
+      const rec = (document.getElementById('ownerRecoveryCode').value || '').trim();
+      if (!p1) return showToast('Enter an owner password');
+      if (p1 !== p2) return showToast('Passwords do not match');
+      ownerAuth = { password: p1, recoveryCode: rec };
+      saveOwnerAuth();
+      isOwnerUnlocked = true;
+      document.getElementById('newOwnerPass').value = '';
+      document.getElementById('confirmOwnerPass').value = '';
+      document.getElementById('ownerRecoveryCode').value = '';
+      showToast('Owner password set');
+      refreshOwnerLogView();
+    }
+
+    function unlockOwnerSection() {
+      const entered = (document.getElementById('unlockOwnerPass').value || '').trim();
+      if (!ownerAuth.password) return refreshOwnerLogView();
+      if (entered === ownerAuth.password) {
+        isOwnerUnlocked = true;
+        document.getElementById('unlockOwnerPass').value = '';
+        showToast('Unlocked');
+        refreshOwnerLogView();
+      } else {
+        showToast('Wrong password');
+      }
+    }
+
+    function lockOwnerSection() {
+      isOwnerUnlocked = false;
+      refreshOwnerLogView();
+      showToast('Locked');
+    }
+
+    function openForgotPasswordBox() {
+      document.getElementById('ownerSetupBox').classList.add('hidden');
+      document.getElementById('ownerLockBox').classList.add('hidden');
+      document.getElementById('ownerUnlockedContent').classList.add('hidden');
+      document.getElementById('ownerForgotBox').classList.remove('hidden');
+      const lbl = document.getElementById('forgotHintLabel');
+      if (lbl) {
+        lbl.textContent = ownerAuth.recoveryCode
+          ? 'Enter your Recovery Hint / Code (or type RESET)'
+          : 'Type RESET to verify and set a new password';
+      }
+    }
+
+    function verifyAndResetPassword() {
+      const verifyVal = (document.getElementById('forgotVerifyInput').value || '').trim();
+      const nextPass = (document.getElementById('forgotNewPass').value || '').trim();
+      if (!nextPass) return showToast('Enter new password');
+
+      const hasCode = !!(ownerAuth.recoveryCode && ownerAuth.recoveryCode.length > 0);
+      const validVerify = hasCode
+        ? (verifyVal.toLowerCase() === ownerAuth.recoveryCode.toLowerCase() || verifyVal.toUpperCase() === 'RESET')
+        : (verifyVal.toUpperCase() === 'RESET');
+
+      if (!validVerify) {
+        return showToast(hasCode ? 'Recovery code incorrect (or type RESET)' : 'Type RESET to verify');
+      }
+
+      ownerAuth.password = nextPass;
+      saveOwnerAuth();
+      isOwnerUnlocked = true;
+      document.getElementById('forgotVerifyInput').value = '';
+      document.getElementById('forgotNewPass').value = '';
+      showToast('New owner password saved');
+      refreshOwnerLogView();
+    }
 
     function getCurrentMonthValue() {
       const d = new Date();
@@ -572,14 +736,18 @@
     }
 
     function showTab(name) {
+      if (name !== 'Log') {
+        isOwnerUnlocked = false;
+      }
       ['In', 'Out', 'Inv', 'Log'].forEach(t => {
         const sec = document.getElementById('sec' + t);
         const nav = document.getElementById('nav' + t);
         if (sec) sec.classList.toggle('hidden', t !== name);
         if (nav) nav.classList.toggle('active', t === name);
       });
-      if (name === 'Log' && monthInp && !monthInp.value) {
-        monthInp.value = getCurrentMonthValue();
+      if (name === 'Log') {
+        if (monthInp && !monthInp.value) monthInp.value = getCurrentMonthValue();
+        refreshOwnerLogView();
       }
       renderAll();
     }
@@ -598,6 +766,8 @@
       document.getElementById('inPriceLabel').textContent = isTab
         ? 'Full Box / Retail Rate (Rs.)'
         : `${cat} Retail Rate (Rs.)`;
+      const rateLbl = document.getElementById('rateActionLabel');
+      if (rateLbl) rateLbl.textContent = `${cat} Retail Option (New Retail vs Old Retail)`;
       updateUnitPreview();
       checkRateModeVisibility();
     }
@@ -753,7 +923,6 @@
         return;
       }
 
-      // Matrix scan mode (QR / DataMatrix)
       const info = parseMatrixCodePayload(clean);
       const nameInp = document.getElementById('inName');
       const expInp = document.getElementById('inExpiry');
@@ -1013,7 +1182,7 @@
           unitPrice,
           expiry
         });
-        showToast(sameNameItems.length > 0 ? `New rate stock added for ${name}` : `${category} added to stock`);
+        showToast(sameNameItems.length > 0 ? `New retail stock added for ${name}` : `${category} added to stock`);
       }
 
       state.updatedAt = Date.now();
@@ -1247,6 +1416,15 @@
     }
 
     function renderMonthlyLog() {
+      if (!isOwnerUnlocked) return;
+
+      const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
+      const totalRetailVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * getItemUnitPrice(it)), 0);
+      const retailTotalEl = document.getElementById('ownerRetailTotal');
+      if (retailTotalEl) {
+        retailTotalEl.textContent = `Rs. ${formatMoney(totalRetailVal)}`;
+      }
+
       const monthEl = document.getElementById('logMonth');
       if (monthEl && !monthEl.value) monthEl.value = getCurrentMonthValue();
       const selectedMonth = (monthEl?.value || '').trim();
@@ -1288,9 +1466,6 @@
         const inStockItems = state.items.filter(it => (parseInt(it.qty, 10) || 0) > 0);
         document.getElementById('statItems').textContent = inStockItems.length;
 
-        const totalVal = inStockItems.reduce((sum, it) => sum + ((parseInt(it.qty, 10) || 0) * getItemUnitPrice(it)), 0);
-        document.getElementById('statValue').textContent = Math.round(totalVal);
-
         const now = Date.now();
         const ninetyDays = 90 * 24 * 60 * 60 * 1000;
         const expiringCount = inStockItems.filter(it => {
@@ -1298,12 +1473,6 @@
           return t !== null && (t - now) <= ninetyDays;
         }).length;
         document.getElementById('statExpiring').textContent = expiringCount;
-
-        const today = new Date().toDateString();
-        const todaySales = state.sales.filter(s => new Date(s.at).toDateString() === today);
-        const todayAmt = todaySales.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-        document.getElementById('statSales').textContent = todaySales.length;
-        document.getElementById('statSalesAmt').textContent = `Amount: ${Math.round(todayAmt)}`;
 
         filterOutMedicines(false);
         renderInventory();
