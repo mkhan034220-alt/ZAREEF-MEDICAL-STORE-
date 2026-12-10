@@ -370,8 +370,8 @@
       <input type="number" id="inPrice" min="0" step="0.01" placeholder="e.g. 572 (write full box rate only)" oninput="updateUnitPreview(); checkRateModeVisibility();" />
       <div class="helper-note" id="unitRatePreview">Write Quantity & Full Box Rate only — loose tablet rate auto-calculates.</div>
 
-      <div id="rateActionBox" class="hidden">
-        <label id="rateActionLabel">Retail Rate Option (New Retail vs Old Retail)</label>
+      <div id="rateActionBox">
+        <label id="rateActionLabel">Tablet Retail Option (New Retail vs Old Retail)</label>
         <select id="inRateMode">
           <option value="new_rate">New Retail (نیا ریٹ الگ اسٹاک میں رکھیں — پرانا مت بدلیں)</option>
           <option value="add_existing">Old Retail (اسی پرانے ریٹ والے اسٹاک میں مقدار جمع کریں)</option>
@@ -796,15 +796,12 @@
       const cat = document.getElementById('inCategory').value || 'Tablet';
       const name = normText(document.getElementById('inName').value);
       const nCat = normText(cat);
-      const box = document.getElementById('rateActionBox');
-      if (!box) return;
 
       const matches = name
         ? state.items.filter(it => normText(it.name) === name && normText(it.category || 'Tablet') === nCat)
         : [];
 
       if (matches.length > 0) {
-        box.classList.remove('hidden');
         const newPrice = parseFloat(document.getElementById('inPrice').value || '0') || 0;
         const lastMatch = matches[matches.length - 1];
         const oldPrice = getItemBoxPrice(lastMatch);
@@ -812,8 +809,6 @@
         if (sel && newPrice > 0 && oldPrice > 0 && Math.abs(newPrice - oldPrice) > 0.001) {
           sel.value = 'new_rate';
         }
-      } else {
-        box.classList.add('hidden');
       }
     }
 
