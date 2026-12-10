@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zareef Medical Store</title>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
-  <script src="https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
   <style>
     :root {
       --green: #0f5c3b;
@@ -115,6 +114,11 @@
       align-items: center;
     }
     .scan-row input { margin-bottom: 0; flex: 1; }
+    .dual-scan-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .field-gap { margin-bottom: 12px; }
     .helper-note {
       font-size: 12px;
@@ -334,9 +338,12 @@
       </div>
       <input type="hidden" id="inCategory" value="Tablet" />
 
-      <div class="field-gap">
-        <button type="button" class="btn btn-cam" style="width:100%;" onclick="startCameraScan('stockIn')">
-          Scan Box (Only Name, Expiry & Retail Price)
+      <div class="dual-scan-row field-gap">
+        <button type="button" class="btn btn-cam" onclick="startCameraScan('barcode')">
+          Barcode Scan
+        </button>
+        <button type="button" class="btn btn-cam" onclick="startCameraScan('matrix')">
+          Matrix Scan
         </button>
       </div>
 
@@ -390,7 +397,7 @@
       <label>Search Name</label>
       <div class="scan-row field-gap">
         <input type="text" id="outSearch" placeholder="Type medicine name..." oninput="filterOutMedicines(true)" />
-        <button type="button" class="btn btn-cam" onclick="startCameraScan('outSearch')">Scan Name</button>
+        <button type="button" class="btn btn-cam" onclick="startCameraScan('matrix')">Matrix Scan</button>
       </div>
 
       <label>Select Medicine (Shows Rate & Expiry)</label>
@@ -436,6 +443,7 @@
         <span id="monthTotalText">Monthly Total: Rs. 0</span>
       </div>
       <div id="logList"></div>
+      <button type="button" class="btn btn-danger" onclick="clearAllSaleHistory()">Clear All Sale History</button>
     </div>
   </div>
 
@@ -446,18 +454,15 @@
     <button type="button" class="nav-btn" id="navLog" onclick="showTab('Log')">Daily Log</button>
   </nav>
 
-  <!-- CAMERA / PHOTO SCANNER MODAL -->
+  <!-- SEPARATE BARCODE / MATRIX SCANNER MODAL -->
   <div class="modal" id="camModal">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h2 style="margin:0;">Scan Name, Expiry & Retail</h2>
+        <h2 id="camModalTitle" style="margin:0;">Scanner</h2>
         <button type="button" class="btn btn-light" onclick="stopCameraScan()">Close</button>
       </div>
       <video id="camVideo" playsinline autoplay muted></video>
-      <p id="camStatus" style="font-size:13px;color:#5b6e64;margin:8px 0 10px;">Point at box or capture photo below...</p>
-      <button type="button" class="btn btn-green" style="margin-bottom:10px;" onclick="captureLiveFrameToRead()">Capture & Fill (Name, Expiry, Retail)</button>
-      <label style="margin-bottom:4px;">Or Take Photo from Camera</label>
-      <input type="file" id="camPhotoInput" accept="image/*" capture="environment" onchange="scanFromPhotoFile(event)" style="margin-bottom:0;" />
+      <p id="camStatus" style="font-size:13px;color:#5b6e64;margin:8px 0 0;">Point camera at code...</p>
     </div>
   </div>
 
@@ -518,7 +523,8 @@
     let zxingReader = null;
     let camStream = null;
     let camLoopId = null;
-    let camTargetMode = 'stockIn';
+    let currentScanKind = 'matrix';
+    let activeTabWhenScanOpened = 'In';
 
     document.getElementById('storeKey').value = cfg.key || 'zareef-medical-store';
     document.getElementById('syncUrl').value = cfg.url || '';
@@ -667,12 +673,12 @@
       if (cb.checked) inp.value = '';
     }
 
-    function extractOnlyNameExpiryRetail(rawText) {
+    function parseMatrixCodePayload(rawText) {
       const raw = String(rawText || '').trim();
-      if (!raw) return { name: '', expiry: '', retail: '' };
+      if (!raw) return { name: '', expiry: '', price: '' };
 
       let expiry = '';
-      let retail = '';
+      let price = '';
       let name = '';
 
       const expMatch = raw.match(/EXP(?:IRY)?[\s:\.\-]*([0-9]{1,2}[\/\-][0-9]{2,4}|[0-9]{4}[\/\-][0-9]{1,2})/i);
@@ -686,7 +692,7 @@
       const mrpMatch = raw.match(/(?:MRP|RETAIL|PRICE)[\s:\.\-]*(?:RS[\s:\.\-]*)?([0-9]+(?:\.[0-9]{1,2})?)/i)
         || raw.match(/\bRS[\s:\.\-]+([0-9]+(?:\.[0-9]{1,2})?)/i);
       if (mrpMatch) {
-        retail = mrpMatch[1];
+        price = mrpMatch[1];
       }
 
       const nameLabelMatch = raw.match(/(?:NAME|ITEM|MED(?:ICINE)?)[\s:\-]+([^\r\n|;]+)/i);
@@ -698,66 +704,96 @@
           .map(l => l.trim())
           .filter(Boolean)
           .filter(l => !/^(?:GTIN|S\.?\s*NO|SERIAL|B\.?\s*NO|BATCH|LOT|MFG|EXP|MRP|RS\.?|01\d{12,}|\d{8,})/i.test(l))
-          .filter(l => /[a-zA-Z]{3,}/.test(l));
+          .filter(l => /[a-zA-Z]{2,}/.test(l));
         if (lines.length) {
-          name = lines[0].replace(/[^a-zA-Z0-9\s\+\-\.\/\(\)]/g, '').trim();
+          name = lines[0].trim();
         }
       }
 
-      return { name, expiry, retail };
+      return { name, expiry, price };
     }
 
-    function applyExtractedDetails(rawText) {
-      const info = extractOnlyNameExpiryRetail(rawText);
+    function applyScannedCode(codeVal, kind) {
+      const clean = String(codeVal || '').trim();
+      if (!clean) return;
 
-      if (camTargetMode === 'outSearch') {
+      if (activeTabWhenScanOpened === 'Out') {
         const searchInp = document.getElementById('outSearch');
-        if (searchInp && info.name) {
-          searchInp.value = info.name;
+        if (searchInp) {
+          searchInp.value = clean;
           filterOutMedicines(true);
         }
-        return !!(info.name);
+        showToast(kind === 'barcode' ? 'Barcode scanned' : 'Matrix scanned');
+        stopCameraScan();
+        return;
       }
 
-      let filled = false;
-      if (info.name) {
+      if (kind === 'barcode') {
+        const found = state.items.find(it => normText(it.barcode) === normText(clean));
         const nameInp = document.getElementById('inName');
-        if (nameInp) nameInp.value = info.name;
-        filled = true;
+        if (found && nameInp && !nameInp.value) {
+          nameInp.value = found.name;
+          setInCategory(found.category || 'Tablet');
+          const p = getItemBoxPrice(found);
+          const pInp = document.getElementById('inPrice');
+          if (pInp && !pInp.value && p > 0) {
+            pInp.value = p;
+            updateUnitPreview();
+          }
+          const eInp = document.getElementById('inExpiry');
+          if (eInp && !eInp.value && found.expiry && found.expiry !== 'No Expiry') {
+            eInp.value = found.expiry;
+          }
+          checkRateModeVisibility();
+          showToast('Barcode matched item details');
+        } else {
+          showToast(`Barcode scanned: ${clean}`);
+        }
+        stopCameraScan();
+        return;
       }
-      if (info.expiry) {
-        const expInp = document.getElementById('inExpiry');
-        const noExpCb = document.getElementById('noExpiryCheck');
+
+      // Matrix scan mode (QR / DataMatrix)
+      const info = parseMatrixCodePayload(clean);
+      const nameInp = document.getElementById('inName');
+      const expInp = document.getElementById('inExpiry');
+      const noExpCb = document.getElementById('noExpiryCheck');
+      const priceInp = document.getElementById('inPrice');
+
+      if (info.name && nameInp) nameInp.value = info.name;
+      if (info.expiry && expInp) {
         if (noExpCb) noExpCb.checked = false;
-        if (expInp) {
-          expInp.disabled = false;
-          expInp.value = info.expiry;
-        }
-        filled = true;
+        expInp.disabled = false;
+        expInp.value = info.expiry;
       }
-      if (info.retail) {
-        const priceInp = document.getElementById('inPrice');
-        if (priceInp) {
-          priceInp.value = info.retail;
-          updateUnitPreview();
-        }
-        filled = true;
+      if (info.price && priceInp) {
+        priceInp.value = info.price;
+        updateUnitPreview();
       }
       checkRateModeVisibility();
-      return filled;
+      showToast('Matrix scanned — fill remaining fields manually if needed');
+      stopCameraScan();
     }
 
-    function createZxingReader() {
+    function createScannerForKind(kind) {
       if (!window.ZXing || !window.ZXing.BrowserMultiFormatReader) return null;
       try {
         if (window.ZXing.DecodeHintType && window.ZXing.BarcodeFormat) {
           const hints = new Map();
-          const formats = [
-            window.ZXing.BarcodeFormat.DATA_MATRIX,
-            window.ZXing.BarcodeFormat.QR_CODE,
-            window.ZXing.BarcodeFormat.EAN_13,
-            window.ZXing.BarcodeFormat.CODE_128
-          ].filter(Boolean);
+          const formats = kind === 'barcode'
+            ? [
+                window.ZXing.BarcodeFormat.EAN_13,
+                window.ZXing.BarcodeFormat.EAN_8,
+                window.ZXing.BarcodeFormat.CODE_128,
+                window.ZXing.BarcodeFormat.CODE_39,
+                window.ZXing.BarcodeFormat.UPC_A,
+                window.ZXing.BarcodeFormat.UPC_E,
+                window.ZXing.BarcodeFormat.ITF
+              ].filter(Boolean)
+            : [
+                window.ZXing.BarcodeFormat.DATA_MATRIX,
+                window.ZXing.BarcodeFormat.QR_CODE
+              ].filter(Boolean);
           if (formats.length) hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, formats);
           return new window.ZXing.BrowserMultiFormatReader(hints);
         }
@@ -767,111 +803,89 @@
       }
     }
 
-    async function runOcrOnImageSource(imgSource) {
-      if (!window.Tesseract || !window.Tesseract.recognize) return '';
-      try {
-        const res = await window.Tesseract.recognize(imgSource, 'eng');
-        return (res && res.data && res.data.text) ? res.data.text : '';
-      } catch (e) {
-        return '';
-      }
-    }
-
-    async function processImageBlobOrUrl(imgUrl) {
-      const statusEl = document.getElementById('camStatus');
-      if (statusEl) statusEl.textContent = 'Reading Name, Expiry & Retail...';
-
-      let combinedText = '';
-      try {
-        const reader = createZxingReader();
-        if (reader && reader.decodeFromImageUrl) {
-          const zRes = await reader.decodeFromImageUrl(imgUrl);
-          if (zRes && zRes.text) combinedText += '\n' + zRes.text;
-        }
-      } catch (e) {}
-
-      const ocrText = await runOcrOnImageSource(imgUrl);
-      if (ocrText) combinedText += '\n' + ocrText;
-
-      const ok = applyExtractedDetails(combinedText);
-      if (ok) {
-        showToast('Name, Expiry & Retail filled');
-        stopCameraScan();
-      } else if (statusEl) {
-        statusEl.textContent = 'Could not read clearly. Hold closer in bright light and try again.';
-      }
-    }
-
-    async function captureLiveFrameToRead() {
-      const video = document.getElementById('camVideo');
-      if (!video || !video.videoWidth || !video.videoHeight) {
-        showToast('Camera not ready yet');
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-      await processImageBlobOrUrl(dataUrl);
-    }
-
-    async function scanFromPhotoFile(ev) {
-      const file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      try {
-        await processImageBlobOrUrl(url);
-      } finally {
-        URL.revokeObjectURL(url);
-        ev.target.value = '';
-      }
-    }
-
-    async function startCameraScan(mode) {
+    async function startCameraScan(kind) {
       stopCameraScan();
-      camTargetMode = mode || 'stockIn';
+      currentScanKind = kind || 'matrix';
+      activeTabWhenScanOpened = !document.getElementById('secOut').classList.contains('hidden') ? 'Out' : 'In';
+
       const modal = document.getElementById('camModal');
+      const titleEl = document.getElementById('camModalTitle');
       const statusEl = document.getElementById('camStatus');
       const video = document.getElementById('camVideo');
 
+      if (titleEl) {
+        titleEl.textContent = kind === 'barcode' ? 'Barcode Scan (1D)' : 'Matrix Scan (QR / DataMatrix)';
+      }
       modal.classList.add('open');
       statusEl.textContent = 'Starting camera...';
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        statusEl.textContent = 'Live camera unavailable. Use Take Photo below.';
+        statusEl.textContent = 'Camera unavailable. Close and fill details manually.';
         return;
+      }
+
+      zxingReader = createScannerForKind(currentScanKind);
+      if (zxingReader && zxingReader.decodeFromConstraints) {
+        try {
+          statusEl.textContent = currentScanKind === 'barcode'
+            ? 'Point camera at Barcode line...'
+            : 'Point camera at Matrix / QR code (or close to fill manually)...';
+          await zxingReader.decodeFromConstraints(
+            {
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              },
+              audio: false
+            },
+            video,
+            (result) => {
+              if (result && result.text) {
+                applyScannedCode(result.text, currentScanKind);
+              }
+            }
+          );
+          return;
+        } catch (e) {}
       }
 
       try {
         camStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
+          video: { facingMode: { ideal: 'environment' } },
           audio: false
         });
         video.srcObject = camStream;
         await video.play();
-        statusEl.textContent = 'Show medicine name, EXP & MRP clearly, then tap Capture & Fill.';
 
-        zxingReader = createZxingReader();
-        if (zxingReader && zxingReader.decodeFromVideoElementContinuously) {
-          zxingReader.decodeFromVideoElementContinuously(video, (result) => {
-            if (result && result.text) {
-              const info = extractOnlyNameExpiryRetail(result.text);
-              if (info.name || info.expiry || info.retail) {
-                applyExtractedDetails(result.text);
-                showToast('Scanned Name, Expiry & Retail');
-                stopCameraScan();
+        if ('BarcodeDetector' in window) {
+          let detector = null;
+          try {
+            const detFormats = currentScanKind === 'barcode'
+              ? ['ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e']
+              : ['qr_code'];
+            detector = new BarcodeDetector({ formats: detFormats });
+          } catch (e) {
+            detector = new BarcodeDetector();
+          }
+          statusEl.textContent = 'Scanning... (if not detected, close & fill manually)';
+          const tick = async () => {
+            if (!camStream) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                applyScannedCode(codes[0].rawValue, currentScanKind);
+                return;
               }
-            }
-          });
+            } catch (e) {}
+            camLoopId = requestAnimationFrame(tick);
+          };
+          camLoopId = requestAnimationFrame(tick);
+        } else {
+          statusEl.textContent = 'Camera open. Close if needed and fill manually.';
         }
       } catch (err) {
-        statusEl.textContent = 'Camera blocked or unavailable. Use Take Photo below.';
+        statusEl.textContent = 'Camera blocked or unavailable. Close and fill manually.';
       }
     }
 
@@ -965,8 +979,6 @@
       const nName = normText(name);
       const nCat = normText(category);
 
-      // Find matching item: if rateMode is 'add_existing', match same name+category (and same box price if available);
-      // if 'new_rate', only merge if exact same box rate already exists, otherwise add a separate stock batch so old rate stays untouched.
       const sameNameItems = state.items.filter(it =>
         normText(it.name) === nName && normText(it.category || 'Tablet') === nCat
       );
@@ -1152,6 +1164,18 @@
       document.getElementById('outSearch').value = '';
       filterOutMedicines(false);
       showToast(item.qty === 0 ? `${item.name} sold out (Qty: 0)` : `Added to Daily Log (Rs.${formatMoney(amount)})`);
+    }
+
+    function clearAllSaleHistory() {
+      if (!Array.isArray(state.sales) || state.sales.length === 0) {
+        return showToast('Sale history is already empty');
+      }
+      if (!confirm('Clear ALL sale history? This cannot be undone.')) return;
+      state.sales = [];
+      state.updatedAt = Date.now();
+      saveLocal();
+      pushAutoSync();
+      showToast('All sale history cleared');
     }
 
     function renderInventoryItemRow(it) {
